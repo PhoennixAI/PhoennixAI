@@ -552,22 +552,24 @@ h1, h2, h3, h4, .font-heading {
   text-transform: uppercase;
 }
 
-/* Metrics Ribbon */
+/* Metrics Ribbon - Full Width End-to-End */
 .metrics-ribbon-section {
+  width: 100%;
   padding: 10px 0 50px;
+  overflow: hidden;
 }
 
-.metrics-ribbon-container {
+.metrics-ribbon-fullwidth {
   position: relative;
+  width: 100%;
   background: #f2f1eb;
-  border: 1px solid rgba(61, 68, 71, 0.12);
-  border-radius: 4px;
-  min-height: 105px;
+  border-top: 1px solid rgba(61, 68, 71, 0.08);
+  border-bottom: 1px solid rgba(61, 68, 71, 0.08);
+  min-height: 110px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 
 .metrics-wing {
@@ -575,9 +577,7 @@ h1, h2, h3, h4, .font-heading {
   top: 0;
   bottom: 0;
   height: 100%;
-  width: 22%;
-  min-width: 130px;
-  max-width: 280px;
+  width: clamp(180px, 20vw, 340px);
   pointer-events: none;
   z-index: 1;
 }
@@ -594,9 +594,11 @@ h1, h2, h3, h4, .font-heading {
   position: relative;
   z-index: 2;
   width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  padding: 18px clamp(110px, 18vw, 250px);
+  padding: 20px clamp(180px, 22vw, 360px);
   align-items: center;
   text-align: center;
 }
@@ -1267,11 +1269,12 @@ h1, h2, h3, h4, .font-heading {
   .hero-title {
     font-size: 3.2rem;
   }
-  .metrics-ribbon-container {
-    grid-template-columns: 1fr;
+  .metrics-ribbon-fullwidth {
+    min-height: auto;
     padding: 24px 20px;
-    border-radius: 24px;
-    gap: 20px;
+  }
+  .metrics-wing {
+    display: none;
   }
   .protocol-grid {
     grid-template-columns: 1fr;
