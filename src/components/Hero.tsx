@@ -143,16 +143,7 @@ export default function Hero({ onOpenBooking, onOpenDemo }: HeroProps) {
                 <div className="hud-metric-lbl">THROUGHPUT</div>
               </div>
 
-              {/* 2. South America: Purple pin 'P' */}
-              <div
-                className="hud-purple-pin"
-                style={{ left: '33%', top: '61%' }}
-                title="Primary Orchestration Hub - São Paulo"
-              >
-                <span>P</span>
-              </div>
-
-              {/* 3. Africa / Middle East: 50% CAPACITY */}
+              {/* 2. Africa / Middle East: 50% CAPACITY */}
               <div
                 className="hud-metric-pill"
                 style={{ left: '56%', top: '58%' }}

@@ -9,16 +9,23 @@ export default function AosInitializer() {
       duration: 800,
       easing: 'ease-out-cubic',
       once: true,
-      offset: 50,
+      offset: 30,
       delay: 50,
+      debounceDelay: 50,
+      throttleDelay: 99,
     });
-    
-    // Refresh AOS when window resizes or DOM updates
-    const handleResize = () => {
-      AOS.refresh();
+
+    // In Next.js App Router, DOMContentLoaded has already fired,
+    // so we force an immediate calculation and refresh
+    AOS.refreshHard();
+
+    const t1 = setTimeout(() => AOS.refresh(), 100);
+    const t2 = setTimeout(() => AOS.refresh(), 500);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   return null;

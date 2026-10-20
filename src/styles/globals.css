@@ -55,7 +55,7 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Typography Headings */
@@ -664,8 +664,31 @@ h1, h2, h3, h4, .font-heading {
 }
 
 .cap-card.has-cube-bg {
-  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.96)), url('/abstract-cubes.png');
-  background-size: 600px;
+  position: relative;
+  background: #f8f8f5;
+  overflow: hidden;
+}
+
+.cap-card.has-cube-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('/abstract-cubes.png');
+  background-size: 320px;
+  background-repeat: repeat;
+  background-position: center;
+  opacity: 1;
+  filter: contrast(1.65) brightness(0.94);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cap-card.has-cube-bg > * {
+  position: relative;
+  z-index: 1;
 }
 
 .cap-card-top {
@@ -960,13 +983,13 @@ h1, h2, h3, h4, .font-heading {
 
 .cta-banner-card {
   position: relative;
-  background: #ffffff;
-  border: 1px solid rgba(61, 68, 71, 0.14);
+  background: #f8f8f5;
+  border: 1px solid rgba(61, 68, 71, 0.16);
   border-radius: var(--radius-md);
-  padding: 80px 40px;
+  padding: 85px 40px;
   text-align: center;
   overflow: hidden;
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.05);
 }
 
 .cta-cubes-bg {
@@ -976,9 +999,13 @@ h1, h2, h3, h4, .font-heading {
   right: 0;
   bottom: 0;
   background-image: url('/abstract-cubes.png');
-  background-size: 600px;
-  opacity: 0.28;
+  background-size: 360px;
+  background-repeat: repeat;
+  background-position: center;
+  opacity: 1;
+  filter: contrast(1.7) brightness(0.93);
   pointer-events: none;
+  z-index: 1;
 }
 
 .cta-banner-content {
