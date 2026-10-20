@@ -33,6 +33,13 @@ export default function CoreCapabilities() {
             data-aos="fade-up"
             data-aos-delay="100"
           >
+            {/* Background Cubes Pattern from public/abstract-cubes.png */}
+            <div
+              className="cap-cubes-bg"
+              style={{ backgroundImage: "url('/abstract-cubes.png')" }}
+              aria-hidden="true"
+            />
+
             <div>
               <div className="cap-card-top">
                 <div className="cap-icon-box" aria-hidden="true">

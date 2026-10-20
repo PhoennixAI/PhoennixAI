@@ -16,7 +16,11 @@ export default function CtaSection({ onOpenBooking }: CtaSectionProps) {
           data-aos="zoom-in"
           data-aos-duration="800"
         >
-          <div className="cta-cubes-bg" />
+          <div
+            className="cta-cubes-bg"
+            style={{ backgroundImage: "url('/abstract-cubes.png')" }}
+            aria-hidden="true"
+          />
 
           <div className="cta-banner-content">
             <h2 className="cta-banner-title">Ready To Deploy Custom Intelligence?</h2>
