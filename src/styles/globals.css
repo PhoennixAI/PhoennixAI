@@ -569,13 +569,14 @@ h1, h2, h3, h4, .font-heading {
   position: relative;
   width: 100%;
   background: #f2f1eb;
-  border-top: 1px solid rgba(61, 68, 71, 0.08);
-  border-bottom: 1px solid rgba(61, 68, 71, 0.08);
+  border-top: 1.5px solid rgba(171, 169, 68, 0.4);
+  border-bottom: 1.5px solid rgba(171, 169, 68, 0.4);
   min-height: 110px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .metrics-wing {
@@ -583,7 +584,7 @@ h1, h2, h3, h4, .font-heading {
   top: 0;
   bottom: 0;
   height: 100%;
-  width: clamp(180px, 20vw, 340px);
+  width: clamp(120px, 15vw, 240px);
   pointer-events: none;
   z-index: 1;
 }
@@ -600,13 +601,15 @@ h1, h2, h3, h4, .font-heading {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 1400px;
+  max-width: 1320px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  padding: 20px clamp(180px, 22vw, 360px);
+  padding: 18px clamp(130px, 16vw, 260px);
   align-items: center;
   text-align: center;
+  gap: clamp(12px, 2.5vw, 36px);
+  box-sizing: border-box;
 }
 
 .metric-stat-item {
@@ -614,12 +617,14 @@ h1, h2, h3, h4, .font-heading {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
+  position: relative;
+  box-sizing: border-box;
 }
 
 .metric-stat-number {
   font-family: var(--font-agdasima);
-  font-size: 3.8rem;
+  font-size: clamp(2.4rem, 3.8vw, 3.8rem);
   font-weight: 700;
   line-height: 1;
   color: #111827;
@@ -628,10 +633,14 @@ h1, h2, h3, h4, .font-heading {
 
 .metric-stat-label {
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: clamp(0.85rem, 1.05vw, 0.95rem);
   color: #6b7280;
   font-weight: 400;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  text-wrap: balance;
+  max-width: 100%;
 }
 
 /* Core Capabilities Section */
@@ -1622,6 +1631,26 @@ h1, h2, h3, h4, .font-heading {
     grid-template-columns: 1fr;
     gap: 40px;
   }
+  /* Metrics Ribbon Tablet */
+  .metrics-ribbon-section {
+    padding: 8px 0 36px;
+  }
+  .metrics-ribbon-fullwidth {
+    min-height: 96px;
+  }
+  .metrics-wing {
+    width: clamp(60px, 9vw, 110px);
+  }
+  .metrics-stats-grid {
+    padding: 16px clamp(65px, 10vw, 120px);
+    gap: 16px;
+  }
+  .metric-stat-number {
+    font-size: clamp(2rem, 3.2vw, 2.6rem);
+  }
+  .metric-stat-label {
+    font-size: 0.85rem;
+  }
   .capabilities-grid {
     grid-template-columns: 1fr;
   }
@@ -1652,12 +1681,40 @@ h1, h2, h3, h4, .font-heading {
   .hero-title {
     font-size: 3.2rem;
   }
+  /* Metrics Ribbon Mobile & Small Tablet */
+  .metrics-ribbon-section {
+    padding: 6px 0 28px;
+  }
   .metrics-ribbon-fullwidth {
     min-height: auto;
-    padding: 24px 20px;
+    padding: 16px 0;
   }
   .metrics-wing {
-    display: none;
+    width: clamp(20px, 4vw, 36px);
+  }
+  .metrics-stats-grid {
+    padding: 0 clamp(22px, 5vw, 40px);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .metric-stat-item {
+    padding: 0 4px;
+  }
+  .metric-stat-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 15%;
+    height: 70%;
+    width: 1px;
+    background: rgba(61, 68, 71, 0.12);
+  }
+  .metric-stat-number {
+    font-size: clamp(1.75rem, 4.6vw, 2.2rem);
+  }
+  .metric-stat-label {
+    font-size: clamp(0.72rem, 2vw, 0.82rem);
+    line-height: 1.25;
   }
   .protocol-grid {
     grid-template-columns: 1fr;
@@ -1683,5 +1740,28 @@ h1, h2, h3, h4, .font-heading {
   }
   .booking-success-title {
     font-size: 2.4rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .metrics-wing {
+    width: 14px;
+  }
+  .metrics-stats-grid {
+    padding: 0 16px;
+    gap: 4px;
+  }
+  .metric-stat-item {
+    padding: 0 2px;
+  }
+  .metric-stat-item:not(:last-child)::after {
+    right: -2px;
+  }
+  .metric-stat-number {
+    font-size: 1.6rem;
+  }
+  .metric-stat-label {
+    font-size: 0.68rem;
+    line-height: 1.2;
   }
 }
