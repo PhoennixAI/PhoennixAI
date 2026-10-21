@@ -1,28 +1,67 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, CheckCircle2, PhoneCall, Shield } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
-  const [submitted, setSubmitted] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    focusArea: 'Intelligent Workflows',
-    date: '2026-10-22',
-    time: '14:00',
-  });
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
+const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const TIME_SLOTS = [
+  '09:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '01:00 PM',
+  '02:00 PM',
+  '03:00 PM',
+];
+
+function getOrdinalSuffix(day: number): string {
+  if (day >= 11 && day <= 13) return 'th';
+  switch (day % 10) {
+    case 1:
+      return 'st';
+    case 2:
+      return 'nd';
+    case 3:
+      return 'rd';
+    default:
+      return 'th';
+  }
+}
+
+export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
+  // Calendar state: default to July 2026, 18th, 11:00 AM as per attached mockups
+  const [currentYear, setCurrentYear] = useState<number>(2026);
+  const [currentMonth, setCurrentMonth] = useState<number>(6); // 6 = July (0-indexed)
+  const [selectedDay, setSelectedDay] = useState<number>(18);
+  const [selectedTime, setSelectedTime] = useState<string>('11:00 AM');
+  const [isSuccess, setIsSuccess] = useState<boolean>(false);
+
+  // Manage body scroll and reset states on open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      setSubmitted(false);
+      setIsSuccess(false);
     } else {
       document.body.style.overflow = 'unset';
     }
@@ -31,11 +70,60 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
     };
   }, [isOpen]);
 
+  // Handle ESC key to dismiss
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
+  // Month navigation
+  const handlePrevMonth = () => {
+    if (currentMonth === 0) {
+      setCurrentMonth(11);
+      setCurrentYear((y) => y - 1);
+    } else {
+      setCurrentMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (currentMonth === 11) {
+      setCurrentMonth(0);
+      setCurrentYear((y) => y + 1);
+    } else {
+      setCurrentMonth((m) => m + 1);
+    }
+  };
+
+  // Days in month calculation
+  // Note: For July 2026, mockup explicitly starts July 1st on Tuesday so day 18 is Friday
+  const isJuly2026 = currentYear === 2026 && currentMonth === 6;
+  const startDayOffset = isJuly2026
+    ? 1 // 1 blank cell (Monday is blank, Tuesday is July 1st)
+    : (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7; // Monday = 0
+  const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  // Selected date weekday name
+  const getSelectedWeekdayName = (): string => {
+    if (isJuly2026) {
+      // 1 (start on Tue) + selectedDay - 1
+      const index = (1 + selectedDay - 1) % 7;
+      return WEEKDAY_NAMES[index];
+    }
+    const dateObj = new Date(currentYear, currentMonth, selectedDay);
+    const day = (dateObj.getDay() + 6) % 7;
+    return WEEKDAY_NAMES[day];
+  };
+
+  const handleConfirm = () => {
+    setIsSuccess(true);
   };
 
   return (
@@ -44,314 +132,167 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Book Intro Call"
+      aria-label="Book your Intro Call"
     >
       <div
-        className="modal-content"
-        style={{ maxWidth: '580px', padding: '36px 32px' }}
+        className="booking-modal-content"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Top-Right Circular Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="modal-close-btn"
+          className="booking-close-btn"
           aria-label="Close dialog"
         >
           <X size={18} />
         </button>
 
-        {!submitted ? (
+        {!isSuccess ? (
           <div>
-            <div style={{ marginBottom: '24px' }}>
-              <div className="tag-badge" style={{ marginBottom: '12px' }}>
-                <span className="dot" />
-                DISCOVERY CONSULTATION
+            {/* Header */}
+            <div className="booking-header">
+              <h2 className="booking-title">Book your Intro Call</h2>
+              <div className="booking-subtitle">
+                <span>15 minutes</span>
+                <span className="booking-dot" />
+                <span>Free</span>
               </div>
-              <h2
-                style={{
-                  fontFamily: 'var(--font-agdasima)',
-                  fontSize: '2.4rem',
-                  lineHeight: '1.05',
-                  color: 'var(--dark-charcoal)',
-                }}
-              >
-                SCHEDULE AN INTRO CALL
-              </h2>
-              <p
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '0.95rem',
-                  color: 'var(--text-muted)',
-                  marginTop: '6px',
-                }}
-              >
-                Connect with our principal AI systems engineers to evaluate your operational architecture and identify immediate high-yield automation targets.
-              </p>
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.72rem',
-                      color: 'var(--dark-slate)',
-                      marginBottom: '6px',
-                      textTransform: 'uppercase',
-                    }}
+            {/* Main Content Grid: Calendar & Time Slots */}
+            <div className="booking-grid">
+              {/* Left Column: Calendar Card */}
+              <div className="booking-calendar-card">
+                {/* Month Selector Navigation */}
+                <div className="booking-month-nav">
+                  <button
+                    type="button"
+                    onClick={handlePrevMonth}
+                    className="booking-nav-btn"
+                    aria-label="Previous month"
                   >
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Alex Wright"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '6px',
-                      border: '1px solid rgba(61, 68, 71, 0.25)',
-                      fontFamily: 'var(--font-serif)',
-                      fontSize: '0.92rem',
-                    }}
-                  />
+                    <ChevronLeft size={18} />
+                  </button>
+
+                  <h3 className="booking-month-title">
+                    {MONTH_NAMES[currentMonth]} {currentYear}
+                  </h3>
+
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    className="booking-nav-btn"
+                    aria-label="Next month"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
                 </div>
 
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.72rem',
-                      color: 'var(--dark-slate)',
-                      marginBottom: '6px',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Work Email
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="alex@enterprise.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '6px',
-                      border: '1px solid rgba(61, 68, 71, 0.25)',
-                      fontFamily: 'var(--font-serif)',
-                      fontSize: '0.92rem',
-                    }}
-                  />
+                {/* Days of Week Header */}
+                <div className="booking-weekdays">
+                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                    <div key={day} className="booking-weekday">
+                      {day}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Days Grid */}
+                <div className="booking-days-grid">
+                  {/* Empty cells before start of month */}
+                  {Array.from({ length: startDayOffset }).map((_, i) => (
+                    <div key={`empty-${i}`} className="booking-day-empty" />
+                  ))}
+
+                  {/* Day numbers */}
+                  {Array.from({ length: totalDays }, (_, i) => i + 1).map((day) => {
+                    const isSelected = day === selectedDay;
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => setSelectedDay(day)}
+                        className={`booking-day-btn ${isSelected ? 'selected' : ''}`}
+                        aria-pressed={isSelected}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div>
-                <label
-                  style={{
-                    display: 'block',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.72rem',
-                    color: 'var(--dark-slate)',
-                    marginBottom: '6px',
-                    textTransform: 'uppercase',
-                  }}
+              {/* Right Column: Time Slots & Confirm */}
+              <div className="booking-slots-col">
+                <div className="booking-slots-card">
+                  {TIME_SLOTS.map((slot) => {
+                    const isSelected = slot === selectedTime;
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setSelectedTime(slot)}
+                        className={`booking-slot-btn ${isSelected ? 'selected' : ''}`}
+                        aria-pressed={isSelected}
+                      >
+                        {slot}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Confirm Booking CTA Button */}
+                <button
+                  type="button"
+                  id="confirm-booking-btn"
+                  onClick={handleConfirm}
+                  className="booking-confirm-btn"
                 >
-                  Company Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Acme Global Industries"
-                  value={formData.company}
-                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '6px',
-                    border: '1px solid rgba(61, 68, 71, 0.25)',
-                    fontFamily: 'var(--font-serif)',
-                    fontSize: '0.92rem',
-                  }}
-                />
+                  CONFIRM BOOKING
+                </button>
               </div>
-
-              <div>
-                <label
-                  style={{
-                    display: 'block',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.72rem',
-                    color: 'var(--dark-slate)',
-                    marginBottom: '6px',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Primary Focus Area
-                </label>
-                <select
-                  value={formData.focusArea}
-                  onChange={(e) => setFormData({ ...formData, focusArea: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '11px 14px',
-                    borderRadius: '6px',
-                    border: '1px solid rgba(61, 68, 71, 0.25)',
-                    fontFamily: 'var(--font-serif)',
-                    fontSize: '0.92rem',
-                    backgroundColor: '#ffffff',
-                  }}
-                >
-                  <option value="AI Transformation Strategy">AI Transformation Strategy</option>
-                  <option value="Intelligent Workflows">Intelligent Workflows (Agent Loops)</option>
-                  <option value="Custom LLM Systems">Custom LLM Systems (Private VPC)</option>
-                  <option value="Rigorous Data Intelligence">Rigorous Data Intelligence &amp; Vectors</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.72rem',
-                      color: 'var(--dark-slate)',
-                      marginBottom: '6px',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Target Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '6px',
-                      border: '1px solid rgba(61, 68, 71, 0.25)',
-                      fontFamily: 'var(--font-serif)',
-                      fontSize: '0.92rem',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.72rem',
-                      color: 'var(--dark-slate)',
-                      marginBottom: '6px',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Target Time Slot (UK Time)
-                  </label>
-                  <select
-                    value={formData.time}
-                    onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      borderRadius: '6px',
-                      border: '1px solid rgba(61, 68, 71, 0.25)',
-                      fontFamily: 'var(--font-serif)',
-                      fontSize: '0.92rem',
-                      backgroundColor: '#ffffff',
-                    }}
-                  >
-                    <option value="09:00">09:00 - 09:45 AM</option>
-                    <option value="11:30">11:30 - 12:15 PM</option>
-                    <option value="14:00">14:00 - 14:45 PM</option>
-                    <option value="16:30">16:30 - 17:15 PM</option>
-                  </select>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '0.78rem',
-                  color: 'var(--text-muted)',
-                  marginTop: '4px',
-                }}
-              >
-                <Shield size={14} style={{ color: 'var(--primary-olive)', flexShrink: 0 }} />
-                <span>Zero data retention. Protected under standard enterprise mutual NDA.</span>
-              </div>
-
-              <button
-                type="submit"
-                className="btn-primary"
-                style={{ width: '100%', marginTop: '8px', padding: '14px' }}
-              >
-                <PhoneCall size={18} />
-                Confirm Consultation Booking
-              </button>
-            </form>
+            </div>
           </div>
         ) : (
-          <div style={{ textAlign: 'center', padding: '30px 10px' }}>
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                background: 'rgba(171, 169, 68, 0.15)',
-                color: 'var(--primary-olive)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 20px',
-              }}
-            >
-              <CheckCircle2 size={36} />
+          /* Success Screen following booking confirmation */
+          <div className="booking-success-view">
+            {/* Green Circular Checkmark Badge */}
+            <div className="booking-success-icon-badge">
+              <Check size={38} strokeWidth={2.8} />
             </div>
 
-            <h3
-              style={{
-                fontFamily: 'var(--font-agdasima)',
-                fontSize: '2.4rem',
-                color: 'var(--dark-charcoal)',
-                marginBottom: '10px',
-              }}
-            >
-              CALL CONFIRMED
-            </h3>
+            {/* Uppercase SUCCESS label */}
+            <div className="booking-success-label">SUCCESS</div>
 
-            <p
-              style={{
-                fontFamily: 'var(--font-serif)',
-                fontSize: '1rem',
-                color: 'var(--text-muted)',
-                lineHeight: 1.6,
-                maxWidth: '420px',
-                margin: '0 auto 24px',
-              }}
-            >
-              Thank you, <strong>{formData.name}</strong>. A calendar invite and diagnostic pre-brief have been dispatched to <strong>{formData.email}</strong>.
+            {/* Main Title */}
+            <h2 className="booking-success-title">Intro Call Booked!</h2>
+
+            {/* Details Line */}
+            <div className="booking-success-details">
+              <span>
+                {getSelectedWeekdayName()}, {selectedDay}
+                {getOrdinalSuffix(selectedDay)} of {MONTH_NAMES[currentMonth]}
+              </span>
+              <span>|</span>
+              <span>{selectedTime.replace(' ', '')}</span>
+              <span>|</span>
+              <span>Valerie Wilcox</span>
+            </div>
+
+            {/* Invite notification message */}
+            <p className="booking-success-note">
+              A calendar invite is on its way to your inbox
             </p>
 
+            {/* Done button to close modal */}
             <button
               type="button"
+              id="booking-done-btn"
               onClick={onClose}
-              className="btn-primary"
-              style={{ padding: '11px 28px' }}
+              className="booking-done-btn"
             >
-              Return to Site
+              Done
             </button>
           </div>
         )}

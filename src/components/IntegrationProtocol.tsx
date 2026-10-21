@@ -1,14 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Search, Layers, Server, Sliders } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 interface ProtocolPhase {
   phase: string;
   title: string;
   desc: string;
   deliverable: string;
-  icon: React.ReactNode;
 }
 
 const phases: ProtocolPhase[] = [
@@ -17,28 +16,24 @@ const phases: ProtocolPhase[] = [
     title: 'OPERATIONAL AUDIT',
     desc: 'We conduct a rigorous, deep-dive diagnostic of your current tech stack, human-in-the-loop dependencies, and operational bottlenecks.',
     deliverable: 'DELIVERABLE: COMPREHENSIVE FRICTION MAP',
-    icon: <Search size={16} />,
   },
   {
     phase: 'PHASE 02',
     title: 'STRATEGY BLUEPRINT',
     desc: 'Our engineers architect a precise AI integration blueprint, defining exact model selection, pipeline logic, and projected efficiency gains.',
     deliverable: 'DELIVERABLE: TECHNICAL ARCHITECTURE SPEC',
-    icon: <Layers size={16} />,
   },
   {
     phase: 'PHASE 03',
     title: 'SYSTEM INTEGRATION',
     desc: 'We deploy custom agents and custom LLM pipelines directly into your existing infrastructure with zero operational downtime.',
     deliverable: 'DELIVERABLE: LIVE PRODUCTION DEPLOY',
-    icon: <Server size={16} />,
   },
   {
     phase: 'PHASE 04',
     title: 'LOGIC TUNING',
-    desc: 'Continuous observation and iterative prompt refinement ensure your AI systems adapt to changing real-world data-distributions.',
+    desc: 'Continuous observation and iterative prompt refinement ensure your AI systems adapt to changing real-world data distributions.',
     deliverable: 'DELIVERABLE: WEEKLY PERFORMANCE LOGS',
-    icon: <Sliders size={16} />,
   },
 ];
 
@@ -60,34 +55,76 @@ export default function IntegrationProtocol() {
           </p>
         </div>
 
-        {/* 4 Cards Grid */}
-        <div className="protocol-grid">
-          {phases.map((item, idx) => (
-            <div
-              key={idx}
-              className="protocol-card"
-              data-aos="fade-up"
-              data-aos-delay={(idx + 1) * 100}
-            >
-              <div>
-                <div className="protocol-top">
-                  <span className="protocol-phase-badge">{item.phase}</span>
-                  <div className="protocol-icon" aria-hidden="true">
-                    {item.icon}
+        {/* Staggered Cards with Dotted Circuit Traces & Nodes */}
+        <div className="protocol-container-relative" data-aos="fade-up">
+          {/* Dotted Circuit Traces & Olive Nodes Overlay */}
+          <svg
+            className="protocol-traces-desktop"
+            viewBox="0 0 1200 535"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {/* Trace 1: Rises above Phase 01, turns right, points to Phase 02 with olive node */}
+            <path
+              d="M 141 190 L 141 95 L 293 95"
+              stroke="rgba(171, 169, 68, 0.95)"
+              strokeWidth="1.5"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx="298" cy="95" r="5.5" fill="rgba(171, 169, 68, 1)" />
+
+            {/* Trace 2: From right of Phase 02, travels right, turns down, points to Phase 03 with olive node */}
+            <path
+              d="M 588 55 L 612 55 L 612 163"
+              stroke="rgba(171, 169, 68, 0.95)"
+              strokeWidth="1.5"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx="612" cy="168" r="5.5" fill="rgba(171, 169, 68, 1)" />
+
+            {/* Trace 3: Under Phase 03/04, runs right, turns up, points to Phase 04 with olive node */}
+            <path
+              d="M 760 470 L 960 470 L 960 404"
+              stroke="rgba(171, 169, 68, 0.95)"
+              strokeWidth="1.5"
+              strokeDasharray="3 3"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx="960" cy="399" r="5.5" fill="rgba(171, 169, 68, 1)" />
+          </svg>
+
+          {/* 4 Cards Grid */}
+          <div className="protocol-grid">
+            {phases.map((item, idx) => (
+              <div
+                key={idx}
+                className={`protocol-card protocol-card-${idx + 1}`}
+                data-aos="fade-up"
+                data-aos-delay={(idx + 1) * 80}
+              >
+                <div>
+                  <div className="protocol-top">
+                    <span className="protocol-phase-badge">{item.phase}</span>
+                    <div className="protocol-icon" aria-hidden="true">
+                      <Search size={13} strokeWidth={2} />
+                    </div>
+                  </div>
+
+                  <div className="protocol-body">
+                    <h3 className="protocol-title">{item.title}</h3>
+                    <p className="protocol-desc">{item.desc}</p>
                   </div>
                 </div>
 
-                <div className="protocol-body">
-                  <h3 className="protocol-title">{item.title}</h3>
-                  <p className="protocol-desc">{item.desc}</p>
+                <div className="protocol-deliverable">
+                  {item.deliverable}
                 </div>
               </div>
-
-              <div className="protocol-deliverable">
-                {item.deliverable}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>
