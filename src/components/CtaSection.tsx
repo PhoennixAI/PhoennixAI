@@ -16,15 +16,9 @@ export default function CtaSection({ onOpenBooking }: CtaSectionProps) {
           data-aos="zoom-in"
           data-aos-duration="800"
         >
-          <div
-            className="cta-cubes-bg"
-            style={{ backgroundImage: "url('/abstract-cubes.png')" }}
-            aria-hidden="true"
-          />
-
-          <div className="cta-banner-content">
-            <h2 className="cta-banner-title">Ready To Deploy Custom Intelligence?</h2>
-            <p className="cta-banner-subtitle">Let&apos;s map your workflow</p>
+          <div className="cta-banner">
+            <h2 className="cta-banner-title" style={{ color:"#556970" }}>Ready To Deploy Custom Intelligence?</h2>
+            <p className="cta-banner-subtitle" style={{ color:"#556970"}}>Let&apos;s map your workflow</p>
 
             <button
               type="button"

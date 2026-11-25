@@ -2,22 +2,35 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, Menu, X, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, Menu, X, Folder } from 'lucide-react';
 
 interface NavbarProps {
-  onOpenConnect: () => void;
+  onOpenConnect: (intent?: string) => void;
   onOpenDemo: () => void;
 }
 
 export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  const isHome = pathname === '/';
+  const isServices = pathname === '/services';
+  const isSolutionsHub = pathname?.startsWith('/solutions-hub');
+  const isServicesSection = isServices || isSolutionsHub;
+  const isAboutPage = pathname === '/about' || pathname === '/about-us';
+  const isPartners = pathname === '/partners' || pathname === '/partnership';
+  const isCareers = pathname === '/careers' || pathname === '/career';
+  const isAbout = isAboutPage || isPartners || isCareers;
+  const isBlog = pathname?.startsWith('/blog');
 
   return (
     <header className="navbar-wrapper">
       <div className="container">
         <div className="navbar-inner">
           {/* Logo */}
-          <a href="#" className="nav-logo-link" aria-label="PhoennixAI Home">
+          <Link href="/" className="nav-logo-link" aria-label="PhoennixAI Home">
             <Image
               src="/logo.png"
               alt="PhoennixAI Logo"
@@ -26,74 +39,81 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
               priority
               style={{ objectFit: 'contain', height: '42px', width: 'auto' }}
             />
-          </a>
+          </Link>
 
           {/* Desktop Nav Links */}
           <nav className="nav-links" aria-label="Main Navigation">
+            {/* Home */}
             <div className="nav-item">
-              <a href="#hero" className="nav-link active">
+              <Link href="/" className={`nav-link ${isHome ? 'active' : ''}`}>
                 Home
-              </a>
+              </Link>
             </div>
 
-            <div className="nav-item">
-              <a href="#capabilities" className="nav-link">
-                Services <ChevronDown size={14} style={{ marginTop: '2px' }} />
-              </a>
-              <div className="nav-dropdown">
-                <a href="#capabilities" className="nav-dropdown-item">
-                  <strong>AI Transformation Strategy</strong>
-                  <div style={{ fontSize: '0.78rem', color: '#6e7578', marginTop: '2px' }}>
-                    Enterprise roadmaps & feasibility
+            {/* Services (click -> /services, hover -> Solutions Hub -> /solutions-hub) */}
+            <div className="nav-item nav-item-services">
+              <Link
+                href="/services"
+                className={`nav-link nav-link-services ${isServicesSection ? 'active' : ''}`}
+              >
+                Services <ChevronDown size={14} className="nav-chevron" style={{ marginTop: '2px' }} />
+              </Link>
+              <div className="nav-dropdown-hub">
+                <Link href="/solutions-hub" className="hub-card-link">
+                  <div className="hub-card-icon">
+                    <Folder size={26} strokeWidth={1.5} />
                   </div>
-                </a>
-                <a href="#capabilities" className="nav-dropdown-item">
-                  <strong>Intelligent Workflows</strong>
-                  <div style={{ fontSize: '0.78rem', color: '#6e7578', marginTop: '2px' }}>
-                    Autonomous agent logic loops
+                  <div className="hub-card-body">
+                    <div className="hub-card-title">Solutions Hub</div>
+                    <p className="hub-card-desc">
+                      Explore real code, deployed architectures, and client case studies.
+                    </p>
                   </div>
-                </a>
-                <a href="#capabilities" className="nav-dropdown-item">
-                  <strong>Custom LLM Systems</strong>
-                  <div style={{ fontSize: '0.78rem', color: '#6e7578', marginTop: '2px' }}>
-                    Fine-tuned private VPC models
-                  </div>
-                </a>
-                <a href="#capabilities" className="nav-dropdown-item">
-                  <strong>Rigorous Data Intelligence</strong>
-                  <div style={{ fontSize: '0.78rem', color: '#6e7578', marginTop: '2px' }}>
-                    Deterministic vector analytics
-                  </div>
-                </a>
+                </Link>
               </div>
             </div>
 
-            <div className="nav-item">
-              <a href="#protocol" className="nav-link">
-                About <ChevronDown size={14} style={{ marginTop: '2px' }} />
-              </a>
-              <div className="nav-dropdown">
-                <a href="#protocol" className="nav-dropdown-item">
-                  <strong>Integration Protocol</strong>
-                  <div style={{ fontSize: '0.78rem', color: '#6e7578', marginTop: '2px' }}>
-                    4-phase deployment framework
+            {/* About (click -> /about, hover -> Partners & Careers dropdown) */}
+            <div className="nav-item nav-item-about">
+              <Link
+                href="/about"
+                className={`nav-link nav-link-about ${isAbout ? 'active' : ''}`}
+              >
+                About <ChevronDown size={14} className="nav-chevron" style={{ marginTop: '2px' }} />
+              </Link>
+              <div className="nav-dropdown-about">
+                <Link
+                  href="/partners"
+                  className="about-dropdown-item"
+                >
+                  <div className="about-dropdown-title">Partners</div>
+                  <div className="about-dropdown-sub">
+                    Programmes and current partners
                   </div>
-                </a>
-                <a href="#control-hud" className="nav-dropdown-item">
-                  <strong>Operational Mesh</strong>
-                  <div style={{ fontSize: '0.78rem', color: '#6e7578', marginTop: '2px' }}>
-                    Global node telemetry & monitoring
+                </Link>
+
+                <div className="nav-dropdown-divider" />
+
+                <Link
+                  href="/careers"
+                  className="about-dropdown-item"
+                >
+                  <div className="about-dropdown-title">Careers</div>
+                  <div className="about-dropdown-sub">
+                    Open roles and how we work
                   </div>
-                </a>
+                </Link>
               </div>
             </div>
 
+            {/* Blog */}
             <div className="nav-item">
-              <a href="#blog" className="nav-link">
+              <Link href="/blog" className={`nav-link ${isBlog ? 'active' : ''}`}>
                 Blog
-              </a>
+              </Link>
             </div>
 
+            {/* Live Demo */}
             <div className="nav-item">
               <button
                 type="button"
@@ -110,7 +130,7 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <button
               type="button"
-              onClick={onOpenConnect}
+              onClick={() => onOpenConnect()}
               className="btn-primary"
               style={{ padding: '9px 20px', fontSize: '0.88rem' }}
             >
@@ -144,21 +164,75 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
               borderTop: '1px solid rgba(61,68,71,0.08)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '12px',
+              gap: '14px',
             }}
           >
-            <a href="#hero" className="nav-link" onClick={() => setMobileMenuOpen(false)}>
+            <Link
+              href="/"
+              className={`nav-link ${isHome ? 'active' : ''}`}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Home
-            </a>
-            <a href="#capabilities" className="nav-link" onClick={() => setMobileMenuOpen(false)}>
-              Services
-            </a>
-            <a href="#protocol" className="nav-link" onClick={() => setMobileMenuOpen(false)}>
-              About
-            </a>
-            <a href="#blog" className="nav-link" onClick={() => setMobileMenuOpen(false)}>
+            </Link>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <Link
+                href="/services"
+                className={`nav-link ${isServices ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Services
+              </Link>
+              <div style={{ paddingLeft: '10px' }}>
+                <Link
+                  href="/solutions-hub"
+                  className={`nav-link ${isSolutionsHub ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92rem' }}
+                >
+                  <Folder size={16} />
+                  <span>Solutions Hub</span>
+                </Link>
+                <div style={{ paddingLeft: '24px', fontSize: '0.8rem', color: '#6e7578', marginTop: '2px' }}>
+                  Explore real code, deployed architectures, and client case studies.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '4px' }}>
+              <Link
+                href="/about"
+                className={`nav-link ${isAboutPage ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                About
+              </Link>
+              <Link
+                href="/partners"
+                className={`nav-link ${isPartners ? 'active' : ''}`}
+                style={{ paddingLeft: '10px', fontSize: '0.92rem' }}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Partners <span style={{ fontSize: '0.8rem', color: '#6e7578' }}>— Programmes & current partners</span>
+              </Link>
+              <Link
+                href="/careers"
+                className={`nav-link ${isCareers ? 'active' : ''}`}
+                style={{ paddingLeft: '10px', fontSize: '0.92rem' }}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Careers <span style={{ fontSize: '0.8rem', color: '#6e7578' }}>— Open roles & how we work</span>
+              </Link>
+            </div>
+
+            <Link
+              href="/blog"
+              className={`nav-link ${isBlog ? 'active' : ''}`}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               Blog
-            </a>
+            </Link>
+
             <button
               type="button"
               onClick={() => {

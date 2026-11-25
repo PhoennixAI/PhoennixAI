@@ -50,18 +50,31 @@ function getOrdinalSuffix(day: number): string {
 }
 
 export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
-  // Calendar state: default to July 2026, 18th, 11:00 AM as per attached mockups
-  const [currentYear, setCurrentYear] = useState<number>(2026);
-  const [currentMonth, setCurrentMonth] = useState<number>(6); // 6 = July (0-indexed)
-  const [selectedDay, setSelectedDay] = useState<number>(18);
+  // Initialize calendar to tomorrow's date so programmatic Cal.com / Calendly slots are always in the future
+  const defaultDate = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d;
+  })();
+  const [currentYear, setCurrentYear] = useState<number>(defaultDate.getFullYear());
+  const [currentMonth, setCurrentMonth] = useState<number>(defaultDate.getMonth());
+  const [selectedDay, setSelectedDay] = useState<number>(defaultDate.getDate());
   const [selectedTime, setSelectedTime] = useState<string>('11:00 AM');
+  const [fullName, setFullName] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [organizationName, setOrganizationName] = useState<string>('');
+  const [bookingError, setBookingError] = useState<string>('');
+  const [referenceCode, setReferenceCode] = useState<string>('');
+  const [calendarProviderLabel, setCalendarProviderLabel] = useState<string>('');
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [isBooking, setIsBooking] = useState<boolean>(false);
 
   // Manage body scroll and reset states on open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
       setIsSuccess(false);
+      setBookingError('');
     } else {
       document.body.style.overflow = 'unset';
     }
@@ -91,6 +104,7 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
     } else {
       setCurrentMonth((m) => m - 1);
     }
+    setSelectedDay(1);
   };
 
   const handleNextMonth = () => {
@@ -100,30 +114,82 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
     } else {
       setCurrentMonth((m) => m + 1);
     }
+    setSelectedDay(1);
   };
 
-  // Days in month calculation
-  // Note: For July 2026, mockup explicitly starts July 1st on Tuesday so day 18 is Friday
-  const isJuly2026 = currentYear === 2026 && currentMonth === 6;
-  const startDayOffset = isJuly2026
-    ? 1 // 1 blank cell (Monday is blank, Tuesday is July 1st)
-    : (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7; // Monday = 0
+  // Days in month calculation (Monday = 0)
+  const startDayOffset = (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7;
   const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const safeSelectedDay = Math.min(selectedDay, totalDays);
 
   // Selected date weekday name
   const getSelectedWeekdayName = (): string => {
-    if (isJuly2026) {
-      // 1 (start on Tue) + selectedDay - 1
-      const index = (1 + selectedDay - 1) % 7;
-      return WEEKDAY_NAMES[index];
-    }
-    const dateObj = new Date(currentYear, currentMonth, selectedDay);
+    const dateObj = new Date(currentYear, currentMonth, safeSelectedDay);
     const day = (dateObj.getDay() + 6) % 7;
     return WEEKDAY_NAMES[day];
   };
 
-  const handleConfirm = () => {
-    setIsSuccess(true);
+  const computeStartTimeIso = (): string => {
+    const [timePart, meridiem] = selectedTime.split(' ');
+    const [rawH, rawM] = timePart.split(':').map(Number);
+    let hours = rawH;
+    if (meridiem === 'PM' && hours < 12) hours += 12;
+    if (meridiem === 'AM' && hours === 12) hours = 0;
+    const localDate = new Date(currentYear, currentMonth, safeSelectedDay, hours, rawM || 0, 0, 0);
+    return localDate.toISOString();
+  };
+
+  const handleConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBookingError('');
+
+    if (!fullName.trim() || !email.trim() || !organizationName.trim()) {
+      setBookingError('Please provide your name, work email, and organization name.');
+      return;
+    }
+
+    setIsBooking(true);
+    const dateLabel = `${getSelectedWeekdayName()}, ${safeSelectedDay}${getOrdinalSuffix(safeSelectedDay)} of ${MONTH_NAMES[currentMonth]} ${currentYear}`;
+    const timeZone =
+      typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'Europe/London';
+
+    try {
+      const res = await fetch('/api/public/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'BOOKING',
+          sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/',
+          fullName: fullName.trim(),
+          email: email.trim(),
+          organizationName: organizationName.trim(),
+          dateLabel,
+          timeSlot: selectedTime,
+          startTimeIso: computeStartTimeIso(),
+          timeZone,
+          callType: 'Intro Call (15m)',
+          host: 'Valerie Wilcox',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBookingError(data?.error || 'Could not confirm your booking. Please verify your details.');
+        return;
+      }
+      setReferenceCode(data?.referenceCode || '');
+      if (data?.calendarSync?.provider === 'calcom' && data?.calendarSync?.status === 'synced') {
+        setCalendarProviderLabel('Confirmed on Cal.com');
+      } else if (data?.calendarSync?.provider === 'calendly' && data?.calendarSync?.status === 'synced') {
+        setCalendarProviderLabel('Confirmed on Calendly');
+      } else {
+        setCalendarProviderLabel('');
+      }
+      setIsSuccess(true);
+    } catch {
+      setBookingError('Network error while scheduling your call. Please try again.');
+    } finally {
+      setIsBooking(false);
+    }
   };
 
   return (
@@ -149,7 +215,7 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
         </button>
 
         {!isSuccess ? (
-          <div>
+          <form onSubmit={handleConfirm}>
             {/* Header */}
             <div className="booking-header">
               <h2 className="booking-title">Book your Intro Call</h2>
@@ -207,7 +273,7 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
 
                   {/* Day numbers */}
                   {Array.from({ length: totalDays }, (_, i) => i + 1).map((day) => {
-                    const isSelected = day === selectedDay;
+                    const isSelected = day === safeSelectedDay;
                     return (
                       <button
                         key={day}
@@ -244,16 +310,73 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
 
                 {/* Confirm Booking CTA Button */}
                 <button
-                  type="button"
+                  type="submit"
                   id="confirm-booking-btn"
-                  onClick={handleConfirm}
+                  disabled={isBooking}
                   className="booking-confirm-btn"
                 >
-                  CONFIRM BOOKING
+                  {isBooking ? 'CONFIRMING...' : 'CONFIRM BOOKING'}
                 </button>
               </div>
             </div>
-          </div>
+
+            {/* Attendee Contact Details Card */}
+            {/* lets review this */}
+            {/* <div className="booking-attendee-card">
+              <div className="booking-attendee-grid">
+                <div className="booking-field">
+                  <label htmlFor="booking-full-name" className="booking-field-label">
+                    FULL NAME *
+                  </label>
+                  <input
+                    id="booking-full-name"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Jane Doe"
+                    className="booking-field-input"
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label htmlFor="booking-email" className="booking-field-label">
+                    WORK EMAIL *
+                  </label>
+                  <input
+                    id="booking-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="jane@company.com"
+                    className="booking-field-input"
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label htmlFor="booking-org" className="booking-field-label">
+                    ORGANIZATION NAME *
+                  </label>
+                  <input
+                    id="booking-org"
+                    type="text"
+                    required
+                    value={organizationName}
+                    onChange={(e) => setOrganizationName(e.target.value)}
+                    placeholder="Acme Logistics Ltd"
+                    className="booking-field-input"
+                  />
+                </div>
+              </div>
+
+              {bookingError && (
+                <div role="alert" className="booking-error-note">
+                  {bookingError}
+                </div>
+              )}
+            </div> */}
+          </form>
         ) : (
           /* Success Screen following booking confirmation */
           <div className="booking-success-view">
@@ -271,18 +394,21 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
             {/* Details Line */}
             <div className="booking-success-details">
               <span>
-                {getSelectedWeekdayName()}, {selectedDay}
-                {getOrdinalSuffix(selectedDay)} of {MONTH_NAMES[currentMonth]}
+                {getSelectedWeekdayName()}, {safeSelectedDay}
+                {getOrdinalSuffix(safeSelectedDay)} of {MONTH_NAMES[currentMonth]}
               </span>
               <span>|</span>
               <span>{selectedTime.replace(' ', '')}</span>
               <span>|</span>
-              <span>Valerie Wilcox</span>
+              <span>{organizationName}</span>
             </div>
 
             {/* Invite notification message */}
             <p className="booking-success-note">
-              A calendar invite is on its way to your inbox
+              A calendar invite for <strong>{fullName}</strong> is on its way to{' '}
+              <strong>{email}</strong>
+              {calendarProviderLabel ? ` (${calendarProviderLabel})` : ''}
+              {referenceCode ? ` · Ref: ${referenceCode}` : ''}
             </p>
 
             {/* Done button to close modal */}

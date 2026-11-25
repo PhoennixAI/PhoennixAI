@@ -16,12 +16,18 @@ export default function HomePage() {
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const [connectTopic, setConnectTopic] = useState<string | undefined>(undefined);
+
+  const handleOpenConnect = (topic?: string) => {
+    setConnectTopic(topic);
+    setConnectModalOpen(true);
+  };
 
   return (
     <div style={{ position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Top Navigation */}
       <Navbar
-        onOpenConnect={() => setConnectModalOpen(true)}
+        onOpenConnect={handleOpenConnect}
         onOpenDemo={() => setVideoModalOpen(true)}
       />
 
@@ -61,7 +67,11 @@ export default function HomePage() {
 
       <ConnectModal
         isOpen={connectModalOpen}
-        onClose={() => setConnectModalOpen(false)}
+        initialTopic={connectTopic}
+        onClose={() => {
+          setConnectModalOpen(false);
+          setConnectTopic(undefined);
+        }}
       />
     </div>
   );

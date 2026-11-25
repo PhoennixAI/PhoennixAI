@@ -6,10 +6,13 @@ import { X, Send, CheckCircle2 } from 'lucide-react';
 interface ConnectModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTopic?: string;
 }
 
-export default function ConnectModal({ isOpen, onClose }: ConnectModalProps) {
+export default function ConnectModal({ isOpen, onClose, initialTopic }: ConnectModalProps) {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -18,19 +21,73 @@ export default function ConnectModal({ isOpen, onClose }: ConnectModalProps) {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
       setSubmitted(false);
+      if (initialTopic === 'Partners') {
+        setMessage('Hello PhoennixAI team,\n\nI am interested in exploring partnership and integration programmes with your autonomous AI systems.');
+      } else if (initialTopic === 'Careers') {
+        setMessage('Hello PhoennixAI team,\n\nI would love to learn more about open roles and how your engineering team builds enterprise AI architectures.');
+      } else {
+        setMessage('');
+      }
     } else {
       document.body.style.overflow = 'unset';
     }
     return () => {
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen]);
+  }, [isOpen, initialTopic]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError('');
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/public/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'CONNECT',
+          sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/',
+          topic: initialTopic,
+          name,
+          email,
+          message,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not send message. Please try again.');
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setSubmitError('Network error sending message.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const getBadgeText = () => {
+    if (initialTopic === 'Partners') return 'PARTNERSHIP PROGRAMME';
+    if (initialTopic === 'Careers') return 'CAREERS & ROLES';
+    return 'GET IN TOUCH';
+  };
+
+  const getHeadingText = () => {
+    if (initialTopic === 'Partners') return 'PARTNER WITH US';
+    if (initialTopic === 'Careers') return 'JOIN OUR TEAM';
+    return "LET'S CONNECT";
+  };
+
+  const getSubtitleText = () => {
+    if (initialTopic === 'Partners') {
+      return 'Connect with our systems team to explore strategic enterprise partnerships, reseller alliances, and deployment programmes.';
+    }
+    if (initialTopic === 'Careers') {
+      return 'We are always looking for exceptional AI systems architects, distributed systems engineers, and applied researchers.';
+    }
+    return 'Have questions about autonomous operations, private VPC deployment, or custom agent models? Drop our engineering leads a message.';
   };
 
   return (
@@ -60,7 +117,7 @@ export default function ConnectModal({ isOpen, onClose }: ConnectModalProps) {
             <div style={{ marginBottom: '22px' }}>
               <div className="tag-badge" style={{ marginBottom: '10px' }}>
                 <span className="dot" />
-                GET IN TOUCH
+                {getBadgeText()}
               </div>
               <h2
                 style={{
@@ -70,7 +127,7 @@ export default function ConnectModal({ isOpen, onClose }: ConnectModalProps) {
                   color: 'var(--dark-charcoal)',
                 }}
               >
-                LET&apos;S CONNECT
+                {getHeadingText()}
               </h2>
               <p
                 style={{
@@ -80,7 +137,7 @@ export default function ConnectModal({ isOpen, onClose }: ConnectModalProps) {
                   marginTop: '6px',
                 }}
               >
-                Have questions about autonomous operations, private VPC deployment, or custom agent models? Drop our engineering leads a message.
+                {getSubtitleText()}
               </p>
             </div>
 
@@ -176,13 +233,18 @@ export default function ConnectModal({ isOpen, onClose }: ConnectModalProps) {
                 />
               </div>
 
+              {submitError && (
+                <p style={{ color: '#9b1c1c', fontSize: '0.86rem', margin: 0 }}>{submitError}</p>
+              )}
+
               <button
                 type="submit"
+                disabled={submitting}
                 className="btn-primary"
                 style={{ width: '100%', marginTop: '6px', padding: '13px' }}
               >
                 <Send size={16} />
-                Send Inquiry
+                {submitting ? 'Sending...' : 'Send Inquiry'}
               </button>
             </form>
           </div>
