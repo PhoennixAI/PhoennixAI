@@ -24,9 +24,14 @@ const POLICY_NAV: { slug: LegalSlug; label: string }[] = [
 
 export default function LegalDocumentView({
   document,
+  publishedSlugs,
 }: {
   document: LegalDocumentItem;
+  publishedSlugs?: LegalSlug[];
 }) {
+  const visiblePolicies = publishedSlugs
+    ? POLICY_NAV.filter((item) => publishedSlugs.includes(item.slug))
+    : POLICY_NAV;
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [connectTopic, setConnectTopic] = useState<string | undefined>(undefined);
@@ -94,7 +99,7 @@ export default function LegalDocumentView({
         <nav className="solutions-subnav" aria-label="Legal and Security Documents">
           <div className="container">
             <div className="solutions-subnav-links">
-              {POLICY_NAV.map((item) => (
+              {visiblePolicies.map((item) => (
                 <Link
                   key={item.slug}
                   href={LEGAL_ROUTE_MAP[item.slug]}
@@ -113,10 +118,10 @@ export default function LegalDocumentView({
           <div className="container">
             <div className="legal-layout-grid">
               <article className="legal-document-card">
-                <SafeRichContent html={document.contentHtml} className="legal-prose" />
+                <SafeRichContent html={document.contentHtml} mode="html" className="legal-prose" />
               </article>
-
-              <aside className="legal-sidebar-card" aria-label="Compliance Contact">
+              {/* review aside panel. later */}
+              {/* <aside className="legal-sidebar-card" aria-label="Compliance Contact">
                 <div className="legal-sidebar-eyebrow">COMPLIANCE &amp; GOVERNANCE</div>
                 <h2 className="legal-sidebar-title">Need formal documentation?</h2>
                 <p className="legal-sidebar-text">
@@ -136,7 +141,7 @@ export default function LegalDocumentView({
                 >
                   Contact Governance Team
                 </button>
-              </aside>
+              </aside> */}
             </div>
           </div>
         </section>

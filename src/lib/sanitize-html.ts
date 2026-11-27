@@ -170,8 +170,8 @@ function decodeBasicEntities(value: string): string {
     .replace(/&nbsp;/gi, ' ')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
+    .replace(/&quot;|&#34;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'")
     .replace(/&amp;/gi, '&');
 }
 
@@ -200,6 +200,9 @@ const EMAIL_ALLOWED_TAGS = new Set([
   'span',
   'div',
   'section',
+  'article',
+  'main',
+  'aside',
   'header',
   'footer',
   'center',
@@ -213,12 +216,27 @@ const EMAIL_ALLOWED_TAGS = new Set([
   'ul',
   'ol',
   'li',
+  'dl',
+  'dt',
+  'dd',
   'blockquote',
+  'small',
+  'mark',
+  'sub',
+  'sup',
+  'figure',
+  'figcaption',
+  'abbr',
+  'time',
+  'address',
   'a',
   'code',
   'pre',
   'img',
   'table',
+  'caption',
+  'colgroup',
+  'col',
   'thead',
   'tbody',
   'tfoot',
@@ -226,6 +244,8 @@ const EMAIL_ALLOWED_TAGS = new Set([
   'th',
   'td',
 ]);
+
+export const DOCUMENT_HTML_ALLOWED_TAGS = EMAIL_ALLOWED_TAGS;
 
 const EMAIL_STRIP_WITH_CONTENT_TAGS = new Set([
   'script',
@@ -249,7 +269,7 @@ const EMAIL_STRIP_WITH_CONTENT_TAGS = new Set([
   'base',
 ]);
 
-const EMAIL_VOID_TAGS = new Set(['br', 'hr', 'img']);
+const EMAIL_VOID_TAGS = new Set(['br', 'hr', 'img', 'col']);
 
 const EMAIL_SAFE_STYLE_PROPS = new Set([
   'color',
@@ -262,6 +282,7 @@ const EMAIL_SAFE_STYLE_PROPS = new Set([
   'text-align',
   'text-decoration',
   'text-transform',
+  'text-indent',
   'letter-spacing',
   'line-height',
   'margin',
@@ -281,18 +302,51 @@ const EMAIL_SAFE_STYLE_PROPS = new Set([
   'border-left',
   'border-color',
   'border-radius',
+  'border-collapse',
+  'border-spacing',
   'width',
+  'min-width',
   'max-width',
   'height',
   'display',
+  'gap',
+  'flex-direction',
+  'align-items',
+  'justify-content',
   'vertical-align',
+  'list-style',
   'list-style-type',
+  'box-sizing',
+  'white-space',
+  'word-break',
+  'opacity',
 ]);
 
 export function looksLikeEmailHtml(value: string): boolean {
-  return /<\/?(p|br|b|strong|i|em|u|s|span|div|section|header|footer|center|hr|h[1-6]|ul|ol|li|blockquote|a|code|pre|img|table|thead|tbody|tfoot|tr|th|td|html|body)\b[^>]*>/i.test(
+  return /(?:<!doctype\b|<\/?(p|br|b|strong|i|em|u|s|span|div|section|article|main|aside|header|footer|center|hr|h[1-6]|ul|ol|li|dl|dt|dd|blockquote|small|mark|sub|sup|figure|figcaption|abbr|time|address|a|code|pre|img|table|caption|colgroup|col|thead|tbody|tfoot|tr|th|td|html|body)\b[^>]*>)/i.test(
     value
   );
+}
+
+/**
+ * Unwraps HTML code that was pasted from a syntax-highlighted code block or entity-escaped
+ * wrapper (e.g. `<span>&lt;<span>h1</span>&gt;</span>Title...`) when no real structural
+ * HTML tags exist in the input.
+ */
+function unwrapEscapedHtmlIfNeeded(raw: string): string {
+  if (!raw.includes('&lt;')) return raw;
+  const hasStructuralTags =
+    /<(h[1-6]|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|section|article|blockquote|hr|strong|em|b|i|img)\b[^>]*>|<a\s[^>]*href=/i.test(
+      raw
+    );
+  if (hasStructuralTags) return raw;
+
+  const flattened = raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div)>/gi, '\n')
+    .replace(/<\/?(span|p|div|pre|code)\b[^>]*>/gi, '');
+  const decoded = decodeBasicEntities(flattened).trim();
+  return looksLikeEmailHtml(decoded) ? decoded : raw;
 }
 
 function readAttrValue(attrStr: string, attrName: string): string | null {
@@ -347,7 +401,7 @@ function sanitizeSafeEmailStyle(rawStyle: string): string {
  * event handlers, unsafe URLs, and dangerous elements.
  */
 export function sanitizeEmailHtml(raw: string): string {
-  const input = (raw ?? '').trim();
+  const input = unwrapEscapedHtmlIfNeeded((raw ?? '').trim());
   if (!input) return '';
 
   if (!looksLikeEmailHtml(input)) {
@@ -472,6 +526,11 @@ export function sanitizeEmailHtml(raw: string): string {
           attrOut += ` style="${escapeHtmlText(safeStyle)}"`;
         }
       }
+
+      const rawId = readAttrValue(attrRaw, 'id')?.trim();
+      if (rawId && /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(rawId)) {
+        attrOut += ` id="${rawId}"`;
+      }
     }
 
     out += `<${tagName}${attrOut}>`;
@@ -491,5 +550,9 @@ export function sanitizeEmailHtml(raw: string): string {
   }
 
   return out.trim();
+}
+
+export function sanitizeDocumentHtml(raw: string): string {
+  return sanitizeEmailHtml(raw);
 }
 

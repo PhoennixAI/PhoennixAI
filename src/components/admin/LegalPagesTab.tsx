@@ -69,28 +69,34 @@ export default function LegalPagesTab({
     setIsPublished(doc.isPublished);
   }, []);
 
-  const loadDocs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/admin/legal');
-      if (res.ok) {
-        const data = await res.json();
-        const items: LegalDocumentRow[] = data.items || [];
-        setDocs(items);
-        const active =
-          items.find((d) => d.slug === selectedSlug) || items[0];
-        if (active) {
-          setSelectedSlug(active.slug);
-          hydrateForm(active);
+  const loadDocs = useCallback(
+    async (preferredSlug?: LegalSlug) => {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/admin/legal');
+        if (res.ok) {
+          const data = await res.json();
+          const items: LegalDocumentRow[] = data.items || [];
+          setDocs(items);
+          setSelectedSlug((prevSlug) => {
+            const targetSlug = preferredSlug ?? prevSlug;
+            const active = items.find((d) => d.slug === targetSlug) || items[0];
+            if (active) {
+              hydrateForm(active);
+              return active.slug;
+            }
+            return prevSlug;
+          });
         }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [hydrateForm, selectedSlug]);
+    },
+    [hydrateForm]
+  );
 
   useEffect(() => {
-    loadDocs();
+    void loadDocs();
   }, [loadDocs]);
 
   const handleSelectDoc = (doc: LegalDocumentRow) => {
@@ -128,9 +134,11 @@ export default function LegalPagesTab({
         return;
       }
       toast.success(
-        `${data.item.title} (${data.item.version}) saved and synced to live public route ${LEGAL_ROUTE_MAP[selectedSlug]}.`
+        data.item.isPublished
+          ? `${data.item.title} (${data.item.version}) published live at ${LEGAL_ROUTE_MAP[selectedSlug]}.`
+          : `${data.item.title} (${data.item.version}) saved as draft and hidden from public site.`
       );
-      await loadDocs();
+      await loadDocs(selectedSlug);
       onChanged();
     } catch {
       toast.error('Network error while saving policy document.');
@@ -202,7 +210,7 @@ export default function LegalPagesTab({
                   <span
                     className={`admin-badge ${doc.isPublished ? 'badge-success' : 'badge-neutral'}`}
                   >
-                    {doc.isPublished ? 'PUBLISHED' : 'DRAFT'}
+                    {doc.isPublished ? 'PUBLISHED' : 'DRAFT · HIDDEN'}
                   </span>
                   <span className="admin-badge badge-neutral">{doc.version}</span>
                 </div>
@@ -248,15 +256,27 @@ export default function LegalPagesTab({
                   <span className="admin-inline-link">
                     {isSelected ? 'Editing Now' : 'Select to Edit'}
                   </span>
-                  <Link
-                    href={liveHref}
-                    target="_blank"
-                    onClick={(e) => e.stopPropagation()}
-                    className="admin-inline-link"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                  >
-                    View Live <ExternalLink size={11} />
-                  </Link>
+                  {doc.isPublished ? (
+                    <Link
+                      href={liveHref}
+                      target="_blank"
+                      onClick={(e) => e.stopPropagation()}
+                      className="admin-inline-link"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      View Live <ExternalLink size={11} />
+                    </Link>
+                  ) : (
+                    <span
+                      style={{
+                        fontFamily: "'Fira Code', var(--font-mono)",
+                        fontSize: '0.68rem',
+                        color: 'var(--admin-text-muted)',
+                      }}
+                    >
+                      Unpublished (404)
+                    </span>
+                  )}
                 </div>
               </div>
             );
@@ -393,7 +413,7 @@ export default function LegalPagesTab({
                   checked={isPublished}
                   onChange={(e) => setIsPublished(e.target.checked)}
                 />
-                <span>PUBLISH LIVE</span>
+                <span>{isPublished ? 'PUBLISH LIVE' : 'DRAFT (HIDDEN FROM SITE)'}</span>
               </label>
             </div>
           </div>
@@ -418,12 +438,13 @@ export default function LegalPagesTab({
               POLICY DOCUMENT BODY (RICH TEXT / PASTED HTML)
             </label>
             <RichTextEditor
+              key={selectedSlug}
               id="legal-body-editor"
               value={contentHtml}
               onChange={setContentHtml}
               disabled={!canEdit}
               minHeight="280px"
-              mode="rich"
+              mode="html"
               placeholder="Write sections, bullet points, or paste structured policy HTML..."
             />
           </div>
@@ -471,7 +492,7 @@ export default function LegalPagesTab({
             borderRadius: '4px',
           }}
         >
-          <SafeRichContent html={contentHtml} className="legal-prose" />
+          <SafeRichContent html={contentHtml} mode="html" className="legal-prose" />
         </div>
       </AdminDialog>
     </div>

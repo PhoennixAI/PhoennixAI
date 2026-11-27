@@ -1,14 +1,19 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import {
+  DOCUMENT_HTML_ALLOWED_TAGS,
+  sanitizeDocumentHtml,
+  sanitizeRichHtml,
+} from '@/lib/sanitize-html';
 
 interface SafeRichContentProps {
   html: string;
   className?: string;
+  mode?: 'rich' | 'html';
 }
 
-const SANITIZER_CONFIG = {
+const RICH_SANITIZER_CONFIG = {
   elements: [
     'p',
     'br',
@@ -33,20 +38,32 @@ const SANITIZER_CONFIG = {
 
 /**
  * Displays sanitized rich HTML safely, preferring native Element.setHTML()
- * when available and falling back to strict allowlist serialization.
+ * in rich mode and strict allowlist serialization in html document mode
+ * so safe inline styles and table/anchor attributes are preserved.
  */
-export default function SafeRichContent({ html, className = '' }: SafeRichContentProps) {
+export default function SafeRichContent({
+  html,
+  className = '',
+  mode = 'rich',
+}: SafeRichContentProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const safeHtml = useMemo(() => sanitizeRichHtml(html || ''), [html]);
+  const safeHtml = useMemo(
+    () => (mode === 'html' ? sanitizeDocumentHtml(html || '') : sanitizeRichHtml(html || '')),
+    [html, mode]
+  );
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    if ('setHTML' in Element.prototype && typeof (el as unknown as { setHTML?: (h: string, o?: unknown) => void }).setHTML === 'function') {
+    if (
+      mode !== 'html' &&
+      'setHTML' in Element.prototype &&
+      typeof (el as unknown as { setHTML?: (h: string, o?: unknown) => void }).setHTML === 'function'
+    ) {
       try {
         (el as unknown as { setHTML: (h: string, o?: unknown) => void }).setHTML(safeHtml, {
-          sanitizer: SANITIZER_CONFIG,
+          sanitizer: RICH_SANITIZER_CONFIG,
         });
         return;
       } catch {
@@ -55,7 +72,7 @@ export default function SafeRichContent({ html, className = '' }: SafeRichConten
     }
 
     el.innerHTML = safeHtml;
-  }, [safeHtml]);
+  }, [safeHtml, mode]);
 
   return (
     <div

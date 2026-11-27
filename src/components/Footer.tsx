@@ -15,8 +15,18 @@ interface FooterProps {
   onOpenDemo: () => void;
 }
 
+const DEFAULT_LEGAL_LINKS = [
+  { slug: 'terms-and-conditions', href: '/terms-and-conditions', label: 'Terms & Conditions' },
+  { slug: 'privacy-policy', href: '/privacy-policy', label: 'Privacy Policy' },
+  { slug: 'cookie-policy', href: '/cookie-policy', label: 'Cookie Policy' },
+  { slug: 'product-security', href: '/product-security', label: 'Product Security' },
+] as const;
+
 export default function Footer({ onOpenDemo }: FooterProps) {
   const [settings, setSettings] = useState<SiteSettingsData>(DEFAULT_SITE_SETTINGS);
+  const [publishedLegalSlugs, setPublishedLegalSlugs] = useState<string[]>(
+    DEFAULT_LEGAL_LINKS.map((l) => l.slug)
+  );
 
   useEffect(() => {
     fetch('/api/public/content?type=site-settings')
@@ -27,7 +37,22 @@ export default function Footer({ onOpenDemo }: FooterProps) {
         }
       })
       .catch(() => {});
+
+    fetch('/api/public/content?type=legal')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data?.fallback && Array.isArray(data?.items)) {
+          setPublishedLegalSlugs(
+            data.items.map((d: { slug: string }) => d.slug)
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const visibleLegalLinks = DEFAULT_LEGAL_LINKS.filter((l) =>
+    publishedLegalSlugs.includes(l.slug)
+  );
 
   const linkProps = (url: string) => {
     const trimmed = url.trim();
@@ -104,7 +129,7 @@ export default function Footer({ onOpenDemo }: FooterProps) {
 
           {/* Column 2: Navigate */}
           <div>
-            <h3 className="footer-heading" style={{color: "#556970"}}>NAVIGATE</h3>
+            <h3 className="footer-heading" style={{color: "#556970",fontFamily: "Fira Code"}}>NAVIGATE</h3>
             <ul className="footer-links-list">
               <li><Link href="/" className="footer-link">Home</Link></li>
               <li><Link href="/services" className="footer-link">Services</Link></li>
@@ -116,7 +141,7 @@ export default function Footer({ onOpenDemo }: FooterProps) {
 
           {/* Column 3: Explore */}
           <div>
-            <h3 className="footer-heading" style={{color: "#556970"}}>EXPLORE</h3>
+            <h3 className="footer-heading" style={{color: "#556970", fontFamily: "Fira Code"}}>EXPLORE</h3>
             <ul className="footer-links-list">
               <li>
                 <button
@@ -138,34 +163,27 @@ export default function Footer({ onOpenDemo }: FooterProps) {
 
           {/* Column 4: Legal */}
           <div>
-            <h3 className="footer-heading" style={{color: "#556970"}}>LEGAL</h3>
-            <ul className="footer-links-list">
-              <li>
-                <Link href="/terms-and-conditions" className="footer-link">
-                  Terms &amp; Conditions <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy-policy" className="footer-link">
-                  Privacy Policy <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href="/cookie-policy" className="footer-link">
-                  Cookie Policy <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href="/product-security" className="footer-link">
-                  Product Security <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                </Link>
-              </li>
-            </ul>
+            <h3 className="footer-heading" style={{color: "#556970",fontFamily: "Fira Code"}}>LEGAL</h3>
+            {visibleLegalLinks.length > 0 ? (
+              <ul className="footer-links-list">
+                {visibleLegalLinks.map((item) => (
+                  <li key={item.slug}>
+                    <Link href={item.href} className="footer-link">
+                      {item.label} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-light)', margin: 0 }}>
+                No published policies
+              </p>
+            )}
           </div>
 
           {/* Column 5: Technical Inquiries */}
           <div>
-            <h3 className="footer-heading" style={{color: "#556970"}}>TECHNICAL INQUIRIES</h3>
+            <h3 className="footer-heading" style={{color: "#556970",fontFamily: "Fira Code"}}>TECHNICAL INQUIRIES</h3>
             <div className="footer-contact-list">
               <div className="footer-contact-item">
                 <Mail size={16} style={{color: "#556970"}} />

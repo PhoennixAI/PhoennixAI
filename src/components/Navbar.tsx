@@ -121,7 +121,7 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
                 className="nav-link"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit' }}
               >
-                Live Demo
+                Demo Hub
               </button>
             </div>
           </nav>

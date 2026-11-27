@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { isLegalSlug, LEGAL_ROUTE_MAP } from '@/data/legalDocuments';
 import { ensureLegalDocumentsSeeded } from '@/lib/legal';
 import { legalDocumentSchema, parseJsonBody } from '@/lib/validation';
-import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { sanitizeDocumentHtml } from '@/lib/sanitize-html';
 import { getClientIp, getUserAgent, logSecurityAudit } from '@/lib/security';
 import { notifyAdminsOfPublishedContent } from '@/lib/notifications';
 
@@ -25,7 +25,7 @@ export async function PUT(
 
   await ensureLegalDocumentsSeeded();
   const data = parsed.data;
-  const cleanHtml = sanitizeRichHtml(data.contentHtml);
+  const cleanHtml = sanitizeDocumentHtml(data.contentHtml);
 
   const updated = await prisma.legalDocument.update({
     where: { slug },

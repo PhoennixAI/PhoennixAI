@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import {
   looksLikeEmailHtml,
-  sanitizeEmailHtml,
+  sanitizeDocumentHtml,
   sanitizeRichHtml,
 } from '@/lib/sanitize-html';
 
@@ -30,7 +30,7 @@ interface RichTextEditorProps {
   placeholder?: string;
   minHeight?: string;
   disabled?: boolean;
-  mode?: 'rich' | 'email';
+  mode?: 'rich' | 'email' | 'html';
 }
 
 interface FormatState {
@@ -72,9 +72,10 @@ export default function RichTextEditor({
   const editorRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
+  const isHtmlCapable = mode === 'email' || mode === 'html';
   const sanitizeValue = useCallback(
-    (raw: string) => (mode === 'email' ? sanitizeEmailHtml(raw) : sanitizeRichHtml(raw)),
-    [mode]
+    (raw: string) => (isHtmlCapable ? sanitizeDocumentHtml(raw) : sanitizeRichHtml(raw)),
+    [isHtmlCapable]
   );
   const lastEmittedRef = useRef<string>(sanitizeValue(value || ''));
 
@@ -241,17 +242,53 @@ export default function RichTextEditor({
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (disabled) return;
+    const el = editorRef.current;
+    if (!el) return;
+
     const htmlData = e.clipboardData.getData('text/html');
     const plainData = e.clipboardData.getData('text/plain');
     const rawCandidate =
-      mode === 'email' && plainData && looksLikeEmailHtml(plainData)
+      isHtmlCapable && plainData && looksLikeEmailHtml(plainData)
         ? plainData
         : htmlData || plainData;
     const safeHtml = sanitizeValue(rawCandidate);
-    if (safeHtml) {
-      document.execCommand('insertHTML', false, safeHtml);
-      emitChange();
+    if (!safeHtml) return;
+
+    const sel = window.getSelection();
+    const fullTextLen = (el.textContent || '').trim().length;
+    const selectedTextLen = sel ? sel.toString().trim().length : 0;
+    const replacesEntireEditor =
+      fullTextLen === 0 || (selectedTextLen > 0 && selectedTextLen >= fullTextLen);
+
+    if (replacesEntireEditor) {
+      el.innerHTML = safeHtml;
+      lastEmittedRef.current = safeHtml;
+      onChange(safeHtml);
+      return;
     }
+
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      try {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const fragment = range.createContextualFragment(safeHtml);
+        const lastInserted = fragment.lastChild;
+        range.insertNode(fragment);
+        if (lastInserted) {
+          range.setStartAfter(lastInserted);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        emitChange();
+        return;
+      } catch {
+        // Fall through to execCommand fallback
+      }
+    }
+
+    document.execCommand('insertHTML', false, safeHtml);
+    emitChange();
   };
 
   return (
@@ -392,12 +429,14 @@ export default function RichTextEditor({
                   paddingLeft: '4px',
                 }}
               >
-                PASTE OR EDIT SAFE EMAIL HTML SOURCE
+                {mode === 'email'
+                  ? 'PASTE OR EDIT SAFE EMAIL HTML SOURCE'
+                  : 'PASTE OR EDIT SAFE HTML SOURCE'}
               </span>
             )}
           </div>
 
-          {mode === 'email' && (
+          {isHtmlCapable && (
             <div role="group" aria-label="Editor view" className="admin-rte-mode-tabs">
               <button
                 type="button"
@@ -502,7 +541,11 @@ export default function RichTextEditor({
             lastEmittedRef.current = sanitized;
             onChange(sanitized);
           }}
-          placeholder="<p>Paste raw HTML email markup here...</p>"
+          placeholder={
+            mode === 'email'
+              ? '<p>Paste raw HTML email markup here...</p>'
+              : '<section><h2>Section Title</h2><p>Paste raw HTML markup here...</p></section>'
+          }
           className="admin-rte-source"
           style={{ minHeight }}
         />

@@ -132,18 +132,31 @@ export async function GET(request: Request) {
           return NextResponse.json({ error: 'Unknown legal document.' }, { status: 404 });
         }
         const row = await prisma.legalDocument.findUnique({ where: { slug } });
+        if (row) {
+          if (!row.isPublished) {
+            return NextResponse.json(
+              { error: 'This document is currently unpublished.' },
+              { status: 404 }
+            );
+          }
+          return NextResponse.json({ fallback: false, item: row });
+        }
         const fallbackDoc = DEFAULT_LEGAL_DOCUMENTS.find((d) => d.slug === slug);
-        const item = row && row.isPublished ? row : fallbackDoc;
-        return NextResponse.json({ fallback: !row, item });
+        return NextResponse.json({ fallback: true, item: fallbackDoc });
       }
 
-      const rows = await prisma.legalDocument.findMany({
-        where: { isPublished: true },
+      const allRows = await prisma.legalDocument.findMany({
         orderBy: { createdAt: 'asc' },
       });
+      if (allRows.length > 0) {
+        return NextResponse.json({
+          fallback: false,
+          items: allRows.filter((r) => r.isPublished),
+        });
+      }
       return NextResponse.json({
-        fallback: rows.length === 0,
-        items: rows.length > 0 ? rows : DEFAULT_LEGAL_DOCUMENTS,
+        fallback: true,
+        items: DEFAULT_LEGAL_DOCUMENTS,
       });
     }
 
