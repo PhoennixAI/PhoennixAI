@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -25,6 +25,34 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
   const isAbout = isAboutPage || isPartners || isCareers;
   const isBlog = pathname?.startsWith('/blog');
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const mql = window.matchMedia('(min-width: 769px)');
+    const handleViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    mql.addEventListener('change', handleViewportChange);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      mql.removeEventListener('change', handleViewportChange);
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <header className="navbar-wrapper">
       <div className="container">
@@ -45,7 +73,11 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
           <nav className="nav-links" aria-label="Main Navigation">
             {/* Home */}
             <div className="nav-item">
-              <Link href="/" className={`nav-link ${isHome ? 'active' : ''}`}>
+              <Link
+                href="/"
+                className={`nav-link ${isHome ? 'active' : ''}`}
+                aria-current={isHome ? 'page' : undefined}
+              >
                 Home
               </Link>
             </div>
@@ -55,12 +87,17 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
               <Link
                 href="/services"
                 className={`nav-link nav-link-services ${isServicesSection ? 'active' : ''}`}
+                aria-current={isServices ? 'page' : undefined}
               >
-                Services <ChevronDown size={14} className="nav-chevron" style={{ marginTop: '2px' }} />
+                Services <ChevronDown size={14} className="nav-chevron" aria-hidden="true" style={{ marginTop: '2px' }} />
               </Link>
               <div className="nav-dropdown-hub">
-                <Link href="/solutions-hub" className="hub-card-link">
-                  <div className="hub-card-icon">
+                <Link
+                  href="/solutions-hub"
+                  className="hub-card-link"
+                  aria-current={isSolutionsHub ? 'page' : undefined}
+                >
+                  <div className="hub-card-icon" aria-hidden="true">
                     <Folder size={26} strokeWidth={1.5} />
                   </div>
                   <div className="hub-card-body">
@@ -78,13 +115,15 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
               <Link
                 href="/about"
                 className={`nav-link nav-link-about ${isAbout ? 'active' : ''}`}
+                aria-current={isAboutPage ? 'page' : undefined}
               >
-                About <ChevronDown size={14} className="nav-chevron" style={{ marginTop: '2px' }} />
+                About <ChevronDown size={14} className="nav-chevron" aria-hidden="true" style={{ marginTop: '2px' }} />
               </Link>
               <div className="nav-dropdown-about">
                 <Link
                   href="/partners"
                   className="about-dropdown-item"
+                  aria-current={isPartners ? 'page' : undefined}
                 >
                   <div className="about-dropdown-title">Partners</div>
                   <div className="about-dropdown-sub">
@@ -97,6 +136,7 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
                 <Link
                   href="/careers"
                   className="about-dropdown-item"
+                  aria-current={isCareers ? 'page' : undefined}
                 >
                   <div className="about-dropdown-title">Careers</div>
                   <div className="about-dropdown-sub">
@@ -108,12 +148,16 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
 
             {/* Blog */}
             <div className="nav-item">
-              <Link href="/blog" className={`nav-link ${isBlog ? 'active' : ''}`}>
+              <Link
+                href="/blog"
+                className={`nav-link ${isBlog ? 'active' : ''}`}
+                aria-current={isBlog ? 'page' : undefined}
+              >
                 Blog
               </Link>
             </div>
 
-            {/* Live Demo */}
+            {/* Demo Hub */}
             <div className="nav-item">
               <button
                 type="button"
@@ -126,108 +170,102 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
             </div>
           </nav>
 
-          {/* Right CTA */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {/* Right CTA & Mobile Menu Toggle */}
+          <div className="nav-right-actions">
             <button
               type="button"
               onClick={() => onOpenConnect()}
-              className="btn-primary"
+              className="btn-primary nav-connect-desktop"
               style={{ padding: '9px 20px', fontSize: '0.88rem' }}
             >
               Let&apos;s Connect
             </button>
 
-            {/* Mobile menu toggle */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
               className="mobile-toggle"
-              aria-label="Toggle Menu"
-              style={{
-                display: 'none',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--dark-slate)',
-              }}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="public-mobile-menu"
             >
-              {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              {mobileMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div
-            style={{
-              padding: '16px 0',
-              borderTop: '1px solid rgba(61,68,71,0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-            }}
+          <nav
+            id="public-mobile-menu"
+            className="mobile-nav-menu"
+            aria-label="Mobile Navigation"
           >
             <Link
               href="/"
-              className={`nav-link ${isHome ? 'active' : ''}`}
+              className={`nav-link mobile-nav-link ${isHome ? 'active' : ''}`}
+              aria-current={isHome ? 'page' : undefined}
               onClick={() => setMobileMenuOpen(false)}
             >
               Home
             </Link>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="mobile-nav-group">
               <Link
                 href="/services"
-                className={`nav-link ${isServices ? 'active' : ''}`}
+                className={`nav-link mobile-nav-link ${isServices ? 'active' : ''}`}
+                aria-current={isServices ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Services
               </Link>
-              <div style={{ paddingLeft: '10px' }}>
+              <div className="mobile-nav-subgroup">
                 <Link
                   href="/solutions-hub"
-                  className={`nav-link ${isSolutionsHub ? 'active' : ''}`}
+                  className={`nav-link mobile-nav-sublink ${isSolutionsHub ? 'active' : ''}`}
+                  aria-current={isSolutionsHub ? 'page' : undefined}
                   onClick={() => setMobileMenuOpen(false)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92rem' }}
                 >
-                  <Folder size={16} />
+                  <Folder size={16} aria-hidden="true" />
                   <span>Solutions Hub</span>
                 </Link>
-                <div style={{ paddingLeft: '24px', fontSize: '0.8rem', color: '#6e7578', marginTop: '2px' }}>
+                <div className="mobile-nav-subdesc">
                   Explore real code, deployed architectures, and client case studies.
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '4px' }}>
+            <div className="mobile-nav-group">
               <Link
                 href="/about"
-                className={`nav-link ${isAboutPage ? 'active' : ''}`}
+                className={`nav-link mobile-nav-link ${isAboutPage ? 'active' : ''}`}
+                aria-current={isAboutPage ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 About
               </Link>
               <Link
                 href="/partners"
-                className={`nav-link ${isPartners ? 'active' : ''}`}
-                style={{ paddingLeft: '10px', fontSize: '0.92rem' }}
+                className={`nav-link mobile-nav-sublink ${isPartners ? 'active' : ''}`}
+                aria-current={isPartners ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Partners <span style={{ fontSize: '0.8rem', color: '#6e7578' }}>— Programmes & current partners</span>
+                <span>Partners <span className="mobile-nav-inline-note">— Programmes &amp; current partners</span></span>
               </Link>
               <Link
                 href="/careers"
-                className={`nav-link ${isCareers ? 'active' : ''}`}
-                style={{ paddingLeft: '10px', fontSize: '0.92rem' }}
+                className={`nav-link mobile-nav-sublink ${isCareers ? 'active' : ''}`}
+                aria-current={isCareers ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Careers <span style={{ fontSize: '0.8rem', color: '#6e7578' }}>— Open roles & how we work</span>
+                <span>Careers <span className="mobile-nav-inline-note">— Open roles &amp; how we work</span></span>
               </Link>
             </div>
 
             <Link
               href="/blog"
-              className={`nav-link ${isBlog ? 'active' : ''}`}
+              className={`nav-link mobile-nav-link ${isBlog ? 'active' : ''}`}
+              aria-current={isBlog ? 'page' : undefined}
               onClick={() => setMobileMenuOpen(false)}
             >
               Blog
@@ -239,12 +277,24 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
                 setMobileMenuOpen(false);
                 onOpenDemo();
               }}
-              className="nav-link"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+              className="nav-link mobile-nav-link mobile-nav-btn-link"
             >
-              Live Demo
+              Demo Hub
             </button>
-          </div>
+
+            <div className="mobile-nav-cta-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenConnect();
+                }}
+                className="btn-primary mobile-nav-connect-btn"
+              >
+                Let&apos;s Connect
+              </button>
+            </div>
+          </nav>
         )}
       </div>
     </header>
