@@ -224,11 +224,14 @@ h1, h2, h3, h4, .font-heading {
   transition: color 0.2s ease;
 }
 
-.nav-link:hover, .nav-link.active {
+.nav-link:hover,
+.nav-link.active,
+.nav-link[aria-current="page"] {
   color: var(--primary-olive);
 }
 
-.nav-link.active::after {
+.nav-link.active::after,
+.nav-link[aria-current="page"]::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -462,6 +465,121 @@ h1, h2, h3, h4, .font-heading {
   margin: 12px 0;
 }
 
+.nav-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobile-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 42px;
+  block-size: 42px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(61, 68, 71, 0.16);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--dark-slate);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.mobile-toggle:hover {
+  background: #ffffff;
+  border-color: var(--primary-olive);
+  color: var(--primary-olive);
+}
+
+.mobile-toggle:focus-visible {
+  outline: 2px solid var(--primary-olive);
+  outline-offset: 2px;
+}
+
+.mobile-nav-menu {
+  padding-block: 14px 20px;
+  border-block-start: 1px solid rgba(61, 68, 71, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-block-size: calc(100dvh - 4.75rem);
+  overflow-y: auto;
+}
+
+@media (min-width: 769px) {
+  .mobile-nav-menu {
+    display: none;
+  }
+}
+
+.mobile-nav-link {
+  position: relative;
+  width: fit-content;
+  font-size: 1rem;
+  padding: 6px 0;
+}
+
+.mobile-nav-btn-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.mobile-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mobile-nav-subgroup {
+  padding-inline-start: 12px;
+}
+
+.mobile-nav-sublink {
+  position: relative;
+  width: fit-content;
+  padding-inline-start: 12px;
+  font-size: 0.93rem;
+  gap: 8px;
+}
+
+.mobile-nav-subgroup .mobile-nav-sublink {
+  padding-inline-start: 0;
+}
+
+.mobile-nav-subdesc {
+  padding-inline-start: 24px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #6e7578;
+  margin-block-start: 2px;
+}
+
+.mobile-nav-inline-note {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #6e7578;
+}
+
+.mobile-nav-cta-wrap {
+  padding-block-start: 10px;
+  margin-block-start: 4px;
+  border-block-start: 1px solid rgba(61, 68, 71, 0.1);
+}
+
+.mobile-nav-connect-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 20px;
+  font-size: 0.95rem;
+}
+
 /* Hero Section */
 .hero-section {
   position: relative;
@@ -493,6 +611,10 @@ h1, h2, h3, h4, .font-heading {
   grid-template-columns: 1.05fr 1.15fr;
   gap: 48px;
   align-items: center;
+}
+
+.hero-grid > * {
+  min-width: 0;
 }
 
 .hero-content {
@@ -532,6 +654,9 @@ h1, h2, h3, h4, .font-heading {
 
 /* HUD Map Panel */
 .hud-panel {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
   background: #ffffff;
   border: 1px solid rgba(61, 68, 71, 0.14);
   border-radius: var(--radius-sm);
@@ -582,11 +707,20 @@ h1, h2, h3, h4, .font-heading {
   overflow: hidden;
 }
 
-.hud-map-image {
+.hud-video-frame {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.hud-map-image {
   display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  aspect-ratio: 560 / 441;
+  object-fit: contain;
+  margin-inline: auto;
 }
 
 /* Map Corner Crosshairs */
@@ -1887,12 +2021,31 @@ h1, h2, h3, h4, .font-heading {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 860px) {
   .nav-links {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-links,
+  .nav-connect-desktop {
     display: none;
+  }
+  .mobile-toggle {
+    display: inline-flex;
+  }
+  .hero-section {
+    padding: 36px 0 56px;
   }
   .hero-title {
     font-size: 3.2rem;
+  }
+  .hero-cta-group {
+    flex-wrap: wrap;
+  }
+  .hud-panel {
+    padding: 10px 12px;
   }
   /* Metrics Ribbon Mobile & Small Tablet */
   .metrics-ribbon-section {
