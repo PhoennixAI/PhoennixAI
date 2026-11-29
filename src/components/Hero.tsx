@@ -65,12 +65,13 @@ export default function Hero({ onOpenBooking, onOpenDemo }: HeroProps) {
             data-aos-delay="150"
           >
             {/* Map Viewport with Animated World Map Video */}
-            <div className="">
+            <div className="hud-video-frame">
               <video
                 autoPlay
                 muted
                 loop
-                style={{width:560, height: 441}}
+                width={560}
+                height={441}
                 playsInline
                 preload="auto"
                 className="hud-map-image"
