@@ -40,6 +40,7 @@ export default function CaseStudiesHubPage() {
 
       <main style={{ flex: 1 }}>
         <SolutionsSubnav
+          subnavFirst
           title="CLIENT CASE STUDIES"
           subtitle="Auditable architectural case studies detailing bottlenecks resolved, private production pipelines deployed, and concrete financial outcomes."
         />
@@ -66,6 +67,27 @@ export default function CaseStudiesHubPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Enterprise Metrics CTA Banner */}
+        <section className="site-cta-banner-section">
+          <div className="container">
+            <div className="partner-cta-card" data-aos="fade-up" data-aos-duration="700">
+              <div className="partner-cta-content">
+                <h2 className="partner-cta-title">Want these metrics for your enterprise?</h2>
+                <p className="partner-cta-subtitle">
+                  Book an initial architectural scoping session to analyze your bottlenecks.
+                </p>
+                <button
+                  type="button"
+                  className="partner-cta-btn"
+                  onClick={() => handleOpenConnect('Case Studies: Book Session')}
+                >
+                  Book Session
+                </button>
+              </div>
             </div>
           </div>
         </section>

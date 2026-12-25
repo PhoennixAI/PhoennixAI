@@ -9,6 +9,10 @@ export const TRASH_ENTITY_TYPES = [
   'career',
   'white-label',
   'faq',
+  'team-member',
+  'testimonial',
+  'demo-slide',
+  'demo-item',
   'campaign',
   'admin-user',
 ] as const;
@@ -29,7 +33,8 @@ export async function listSoftDeletedRecords(filterType?: string): Promise<Trash
   const deletedWhere = { deletedAt: { not: null } } as const;
   const shouldLoad = (t: TrashEntityType) => !filterType || filterType === 'ALL' || filterType === t;
 
-  const [subs, posts, studies, roles, tpls, faqs, campaigns, users] = await Promise.all([
+  const [subs, posts, studies, roles, tpls, faqs, teamMembers, testimonials, demoSlides, demoItems, campaigns, users] =
+    await Promise.all([
     shouldLoad('submission')
       ? prisma.inboundSubmission.findMany({
           where: deletedWhere,
@@ -80,6 +85,38 @@ export async function listSoftDeletedRecords(filterType?: string): Promise<Trash
           where: deletedWhere,
           select: { id: true, question: true, deletedAt: true, deletedBy: true },
         })
+      : Promise.resolve([]),
+    shouldLoad('team-member') && prisma.teamMember
+      ? prisma.teamMember
+          .findMany({
+            where: deletedWhere,
+            select: { id: true, name: true, role: true, deletedAt: true, deletedBy: true },
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
+    shouldLoad('testimonial') && prisma.testimonial
+      ? prisma.testimonial
+          .findMany({
+            where: deletedWhere,
+            select: { id: true, name: true, role: true, deletedAt: true, deletedBy: true },
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
+    shouldLoad('demo-slide') && prisma.demoCarouselSlide
+      ? prisma.demoCarouselSlide
+          .findMany({
+            where: deletedWhere,
+            select: { id: true, title: true, ctaLabel: true, deletedAt: true, deletedBy: true },
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
+    shouldLoad('demo-item') && prisma.demoHubItem
+      ? prisma.demoHubItem
+          .findMany({
+            where: deletedWhere,
+            select: { id: true, title: true, slug: true, deletedAt: true, deletedBy: true },
+          })
+          .catch(() => [])
       : Promise.resolve([]),
     shouldLoad('campaign')
       ? prisma.newsCampaign.findMany({
@@ -143,6 +180,38 @@ export async function listSoftDeletedRecords(filterType?: string): Promise<Trash
       sublabel: 'Services FAQ',
       deletedAt: f.deletedAt!,
       deletedBy: f.deletedBy,
+    })),
+    ...teamMembers.map((m) => ({
+      entityType: 'team-member' as const,
+      id: m.id,
+      label: m.name,
+      sublabel: `Team Member · ${m.role}`,
+      deletedAt: m.deletedAt!,
+      deletedBy: m.deletedBy,
+    })),
+    ...testimonials.map((t) => ({
+      entityType: 'testimonial' as const,
+      id: t.id,
+      label: t.name,
+      sublabel: `Testimonial · ${t.role}`,
+      deletedAt: t.deletedAt!,
+      deletedBy: t.deletedBy,
+    })),
+    ...demoSlides.map((s) => ({
+      entityType: 'demo-slide' as const,
+      id: s.id,
+      label: s.title,
+      sublabel: `Demo Hub Slider · ${s.ctaLabel}`,
+      deletedAt: s.deletedAt!,
+      deletedBy: s.deletedBy,
+    })),
+    ...demoItems.map((d) => ({
+      entityType: 'demo-item' as const,
+      id: d.id,
+      label: d.title,
+      sublabel: `Demo Hub Product · /${d.slug}`,
+      deletedAt: d.deletedAt!,
+      deletedBy: d.deletedBy,
     })),
     ...campaigns.map((c) => ({
       entityType: 'campaign' as const,
@@ -209,6 +278,30 @@ export async function restoreSoftDeletedRecord(
       if (!row || row.deletedAt === null) return null;
       await prisma.faqItem.update({ where: { id }, data: clear });
       return row.question.slice(0, 80);
+    }
+    case 'team-member': {
+      const row = await prisma.teamMember.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.teamMember.update({ where: { id }, data: clear });
+      return row.name;
+    }
+    case 'testimonial': {
+      const row = await prisma.testimonial.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.testimonial.update({ where: { id }, data: clear });
+      return row.name;
+    }
+    case 'demo-slide': {
+      const row = await prisma.demoCarouselSlide.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.demoCarouselSlide.update({ where: { id }, data: clear });
+      return row.title;
+    }
+    case 'demo-item': {
+      const row = await prisma.demoHubItem.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.demoHubItem.update({ where: { id }, data: clear });
+      return row.title;
     }
     case 'campaign': {
       const row = await prisma.newsCampaign.findUnique({ where: { id } });
@@ -283,6 +376,30 @@ export async function purgeSoftDeletedRecord(
       if (!row || row.deletedAt === null) return null;
       await prisma.faqItem.delete({ where: { id } });
       return row.question.slice(0, 80);
+    }
+    case 'team-member': {
+      const row = await prisma.teamMember.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.teamMember.delete({ where: { id } });
+      return row.name;
+    }
+    case 'testimonial': {
+      const row = await prisma.testimonial.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.testimonial.delete({ where: { id } });
+      return row.name;
+    }
+    case 'demo-slide': {
+      const row = await prisma.demoCarouselSlide.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.demoCarouselSlide.delete({ where: { id } });
+      return row.title;
+    }
+    case 'demo-item': {
+      const row = await prisma.demoHubItem.findUnique({ where: { id } });
+      if (!row || row.deletedAt === null) return null;
+      await prisma.demoHubItem.delete({ where: { id } });
+      return row.title;
     }
     case 'campaign': {
       const row = await prisma.newsCampaign.findUnique({ where: { id } });

@@ -509,9 +509,9 @@ export default function CareersPage() {
               data-aos="fade-up"
               data-aos-duration="600"
             >
-              <h2 className="careers-operations-title">ACTIVE OPERATIONS</h2>
+              <h2 className="careers-operations-title">ACTIVE Role</h2>
               <span className="careers-positions-count">
-                {positions.length} POSITIONS AVAILABLE
+                
               </span>
             </div>
 
@@ -581,7 +581,8 @@ export default function CareersPage() {
                             className="careers-scope-apply-btn"
                             onClick={() => handleApplyForRole(role.displayName)}
                           >
-                            APPLY FOR {role.title}
+                            {/* APPLY FOR {role.title} */}
+                            APPLY
                           </button>
                         </div>
                       )}

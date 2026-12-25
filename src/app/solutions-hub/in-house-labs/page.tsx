@@ -28,7 +28,8 @@ export default function InHouseLabsPage() {
 
       <main style={{ flex: 1 }}>
         <SolutionsSubnav
-          title="01 / IN-HOUSE LABS"
+          subnavFirst
+          title="IN-HOUSE LABS"
           subtitle="Interactive production sandboxes built to test enterprise AI support ticketing and intelligent compute cost routing live in your browser."
         />
 

@@ -33,6 +33,9 @@ export async function GET() {
     deletedRoleCount,
     deletedTplCount,
     deletedFaqCount,
+    deletedTeamCount,
+    deletedDemoSlideCount,
+    deletedDemoItemCount,
     deletedCampaignCount,
     deletedUserCount,
   ] = await Promise.all([
@@ -111,6 +114,15 @@ export async function GET() {
     prisma.careerRole.count({ where: { deletedAt: { not: null } } }),
     prisma.whiteLabelTemplate.count({ where: { deletedAt: { not: null } } }),
     prisma.faqItem.count({ where: { deletedAt: { not: null } } }),
+    prisma.teamMember
+      ? prisma.teamMember.count({ where: { deletedAt: { not: null } } }).catch(() => 0)
+      : Promise.resolve(0),
+    prisma.demoCarouselSlide
+      ? prisma.demoCarouselSlide.count({ where: { deletedAt: { not: null } } }).catch(() => 0)
+      : Promise.resolve(0),
+    prisma.demoHubItem
+      ? prisma.demoHubItem.count({ where: { deletedAt: { not: null } } }).catch(() => 0)
+      : Promise.resolve(0),
     prisma.newsCampaign.count({ where: { deletedAt: { not: null } } }),
     prisma.adminUser.count({ where: { deletedAt: { not: null } } }),
   ]);
@@ -144,6 +156,9 @@ export async function GET() {
     deletedRoleCount +
     deletedTplCount +
     deletedFaqCount +
+    deletedTeamCount +
+    deletedDemoSlideCount +
+    deletedDemoItemCount +
     deletedCampaignCount +
     deletedUserCount;
 
