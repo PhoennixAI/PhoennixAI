@@ -11,8 +11,6 @@ const PAGE_TITLES = {
   blog: 'Blog Articles',
   'case-studies': 'Case Studies',
   careers: 'Career Roles',
-  team: 'Team Members',
-  'demo-hub': 'Demo Hub & Sliders',
   catalog: 'Marketplace & FAQs',
   legal: 'Legal & Security Pages',
   'site-settings': 'Site & Footer Info',
@@ -32,8 +30,6 @@ const pageViewSchema = z.object({
     'blog',
     'case-studies',
     'careers',
-    'team',
-    'demo-hub',
     'catalog',
     'legal',
     'site-settings',
@@ -84,11 +80,10 @@ export async function POST(request: Request) {
   RECENT_VIEW_EVENTS.set(dedupeKey, now);
 
   const pageTitle = PAGE_TITLES[pageKey as PageKey];
-  const routePath = pageKey === 'overview' ? '/admin/dashboard' : `/admin/dashboard/${pageKey}`;
   const details =
     kind === 'RECORD_VIEWED'
-      ? `Viewed ${subSection || pageTitle}: "${resourceTitle || 'Record'}" (${routePath})`
-      : `Navigated to ${pageTitle}${subSection ? ` (${subSection})` : ''} (${routePath})`;
+      ? `Viewed ${subSection || pageTitle}: "${resourceTitle || 'Record'}" (/admin/dashboard#${pageKey})`
+      : `Navigated to ${pageTitle}${subSection ? ` (${subSection})` : ''} (/admin/dashboard#${pageKey})`;
 
   await logSecurityAudit({
     adminUserId: auth.admin.id,

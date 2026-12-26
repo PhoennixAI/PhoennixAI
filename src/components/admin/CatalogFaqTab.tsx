@@ -7,7 +7,6 @@ import ConfirmDialog from './ConfirmDialog';
 import TablePagination from './TablePagination';
 import { useAdminToast } from './AdminToastProvider';
 import { trackAdminView } from '@/lib/audit-client';
-import { truncateText } from '@/lib/sanitize-html';
 
 interface TemplateRow {
   id: string;
@@ -29,20 +28,6 @@ interface FaqRow {
   isPublished: boolean;
 }
 
-interface PackageRow {
-  id: string;
-  slug: string;
-  name: string;
-  priceLabel: string;
-  description: string;
-  featuresJson: string;
-  ctaLabel: string;
-  isFeatured: boolean;
-  featuredBadge: string;
-  isPublished: boolean;
-  sortOrder: number;
-}
-
 export default function CatalogFaqTab({
   onChanged,
   userRole,
@@ -53,24 +38,10 @@ export default function CatalogFaqTab({
   const canEdit = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN' || userRole === 'EDITOR';
   const canDelete = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN';
   const toast = useAdminToast();
-  const [subTab, setSubTab] = useState<'packages' | 'templates' | 'faqs'>('packages');
-  const [packages, setPackages] = useState<PackageRow[]>([]);
+  const [subTab, setSubTab] = useState<'templates' | 'faqs'>('templates');
   const [templates, setTemplates] = useState<TemplateRow[]>([]);
   const [faqs, setFaqs] = useState<FaqRow[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Indicative Package Dialog state
-  const [pkgOpen, setPkgOpen] = useState(false);
-  const [pkgId, setPkgId] = useState<string | null>(null);
-  const [pkgName, setPkgName] = useState('');
-  const [pkgPriceLabel, setPkgPriceLabel] = useState('');
-  const [pkgDesc, setPkgDesc] = useState('');
-  const [pkgFeatures, setPkgFeatures] = useState('');
-  const [pkgCtaLabel, setPkgCtaLabel] = useState('DISCUSS SCOPE');
-  const [pkgFeatured, setPkgFeatured] = useState(false);
-  const [pkgFeaturedBadge, setPkgFeaturedBadge] = useState('MOST POPULAR');
-  const [pkgPublished, setPkgPublished] = useState(true);
-  const [pkgOrder, setPkgOrder] = useState(0);
 
   // Template Dialog state
   const [tplOpen, setTplOpen] = useState(false);
@@ -97,10 +68,8 @@ export default function CatalogFaqTab({
   const [tplPageSize, setTplPageSize] = useState(10);
   const [faqPage, setFaqPage] = useState(1);
   const [faqPageSize, setFaqPageSize] = useState(10);
-  const [pkgPage, setPkgPage] = useState(1);
-  const [pkgPageSize, setPkgPageSize] = useState(10);
   const [deleteTarget, setDeleteTarget] = useState<{
-    kind: 'pkg' | 'tpl' | 'faq';
+    kind: 'tpl' | 'faq';
     id: string;
     label: string;
   } | null>(null);
@@ -109,20 +78,13 @@ export default function CatalogFaqTab({
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     const targetLabel = deleteTarget.label;
-    const targetKind =
-      deleteTarget.kind === 'pkg'
-        ? 'Indicative package'
-        : deleteTarget.kind === 'tpl'
-          ? 'White-label kit'
-          : 'FAQ';
+    const targetKind = deleteTarget.kind === 'tpl' ? 'White-label kit' : 'FAQ';
     setDeleting(true);
     try {
       const endpoint =
-        deleteTarget.kind === 'pkg'
-          ? `/api/admin/packages/${deleteTarget.id}`
-          : deleteTarget.kind === 'tpl'
-            ? `/api/admin/white-label/${deleteTarget.id}`
-            : `/api/admin/faqs/${deleteTarget.id}`;
+        deleteTarget.kind === 'tpl'
+          ? `/api/admin/white-label/${deleteTarget.id}`
+          : `/api/admin/faqs/${deleteTarget.id}`;
       const res = await fetch(endpoint, { method: 'DELETE' });
       if (res.ok) {
         setDeleteTarget(null);
@@ -138,22 +100,18 @@ export default function CatalogFaqTab({
     }
   };
 
-  const pagedPackages = packages.slice((pkgPage - 1) * pkgPageSize, pkgPage * pkgPageSize);
   const pagedTemplates = templates.slice((tplPage - 1) * tplPageSize, tplPage * tplPageSize);
   const pagedFaqs = faqs.slice((faqPage - 1) * faqPageSize, faqPage * faqPageSize);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [pRes, tRes, fRes] = await Promise.all([
-        fetch('/api/admin/packages'),
+      const [tRes, fRes] = await Promise.all([
         fetch('/api/admin/white-label'),
         fetch('/api/admin/faqs'),
       ]);
-      const pData = await pRes.json();
       const tData = await tRes.json();
       const fData = await fRes.json();
-      setPackages(pData.items || []);
       setTemplates(tData.items || []);
       setFaqs(fData.items || []);
     } finally {
@@ -164,45 +122,6 @@ export default function CatalogFaqTab({
   useEffect(() => {
     loadAll();
   }, [loadAll]);
-
-  const handleSavePackage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setSaving(true);
-    const features = pkgFeatures
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    try {
-      const res = await fetch(pkgId ? `/api/admin/packages/${pkgId}` : '/api/admin/packages', {
-        method: pkgId ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: pkgName,
-          priceLabel: pkgPriceLabel,
-          description: pkgDesc,
-          features,
-          ctaLabel: pkgCtaLabel || 'DISCUSS SCOPE',
-          isFeatured: pkgFeatured,
-          featuredBadge: pkgFeaturedBadge || 'MOST POPULAR',
-          isPublished: pkgPublished,
-          sortOrder: pkgOrder,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Could not save package.');
-        return;
-      }
-      setPkgOpen(false);
-      toast.success(pkgId ? `Updated package "${pkgName}".` : `Created package "${pkgName}".`);
-      await loadAll();
-      onChanged();
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -279,20 +198,6 @@ export default function CatalogFaqTab({
         <div className="admin-filter-pills">
           <button
             type="button"
-            className={`admin-filter-pill ${subTab === 'packages' ? 'active' : ''}`}
-            onClick={() => {
-              setSubTab('packages');
-              void trackAdminView({
-                kind: 'PAGE_VIEW',
-                pageKey: 'catalog',
-                subSection: 'Indicative Packages',
-              });
-            }}
-          >
-            Indicative Packages ({packages.length})
-          </button>
-          <button
-            type="button"
             className={`admin-filter-pill ${subTab === 'templates' ? 'active' : ''}`}
             onClick={() => {
               setSubTab('templates');
@@ -327,19 +232,7 @@ export default function CatalogFaqTab({
             className="admin-btn-primary"
             onClick={() => {
               setError('');
-              if (subTab === 'packages') {
-                setPkgId(null);
-                setPkgName('');
-                setPkgPriceLabel('');
-                setPkgDesc('');
-                setPkgFeatures('');
-                setPkgCtaLabel('DISCUSS SCOPE');
-                setPkgFeatured(false);
-                setPkgFeaturedBadge('MOST POPULAR');
-                setPkgPublished(true);
-                setPkgOrder(packages.length + 1);
-                setPkgOpen(true);
-              } else if (subTab === 'templates') {
+              if (subTab === 'templates') {
                 setTplId(null);
                 setTplTitle('');
                 setTplModalTitle('');
@@ -359,114 +252,12 @@ export default function CatalogFaqTab({
               }
             }}
           >
-            <Plus size={15} />{' '}
-            {subTab === 'packages'
-              ? 'New Package'
-              : subTab === 'templates'
-                ? 'New Template'
-                : 'New FAQ'}
+            <Plus size={15} /> {subTab === 'templates' ? 'New Template' : 'New FAQ'}
           </button>
         )}
       </div>
 
-      {subTab === 'packages' ? (
-        <div tabIndex={0} role="region" aria-label="Indicative packages" className="admin-table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Package</th>
-                <th>Pricing</th>
-                <th>Badge</th>
-                <th>Order</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
-                    Loading packages...
-                  </td>
-                </tr>
-              ) : (
-                pagedPackages.map((pkg) => (
-                  <tr key={pkg.id}>
-                    <th scope="row" title={pkg.name} style={{ maxWidth: '240px' }}>
-                      {truncateText(pkg.name, 40)}
-                    </th>
-                    <td data-label="Pricing">{pkg.priceLabel}</td>
-                    <td data-label="Badge">
-                      {pkg.isFeatured ? (
-                        <span className="admin-badge badge-success">{pkg.featuredBadge || 'MOST POPULAR'}</span>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>—</span>
-                      )}
-                    </td>
-                    <td data-label="Order">{pkg.sortOrder}</td>
-                    <td data-label="Status">
-                      <span
-                        className={`admin-badge ${
-                          pkg.isPublished ? 'badge-success' : 'badge-neutral'
-                        }`}
-                      >
-                        {pkg.isPublished ? 'LIVE' : 'HIDDEN'}
-                      </span>
-                    </td>
-                    <td data-label="Actions">
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        {canEdit ? (
-                          <button
-                            type="button"
-                            className="admin-btn-secondary"
-                            style={{ padding: '6px 10px' }}
-                            onClick={() => {
-                              setError('');
-                              setPkgId(pkg.id);
-                              setPkgName(pkg.name);
-                              setPkgPriceLabel(pkg.priceLabel);
-                              setPkgDesc(pkg.description);
-                              try {
-                                const arr = JSON.parse(pkg.featuresJson);
-                                setPkgFeatures(Array.isArray(arr) ? arr.join('\n') : '');
-                              } catch {
-                                setPkgFeatures('');
-                              }
-                              setPkgCtaLabel(pkg.ctaLabel || 'DISCUSS SCOPE');
-                              setPkgFeatured(pkg.isFeatured);
-                              setPkgFeaturedBadge(pkg.featuredBadge || 'MOST POPULAR');
-                              setPkgPublished(pkg.isPublished);
-                              setPkgOrder(pkg.sortOrder);
-                              setPkgOpen(true);
-                            }}
-                          >
-                            <Pencil size={13} /> Edit
-                          </button>
-                        ) : (
-                          <span className="admin-badge badge-neutral">READ-ONLY</span>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            className="admin-btn-danger"
-                            style={{ padding: '6px 9px' }}
-                            onClick={() =>
-                              setDeleteTarget({ kind: 'pkg', id: pkg.id, label: pkg.name })
-                            }
-                            aria-label={`Delete ${pkg.name}`}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : subTab === 'templates' ? (
+      {subTab === 'templates' ? (
         <div tabIndex={0} role="region" aria-label="White-label templates" className="admin-table-wrapper">
           <table className="admin-table">
             <thead>
@@ -487,11 +278,9 @@ export default function CatalogFaqTab({
               ) : (
                 pagedTemplates.map((tpl) => (
                   <tr key={tpl.id}>
-                    <th scope="row" title={tpl.modalTitle} style={{ maxWidth: '240px' }}>
-                      {truncateText(tpl.modalTitle, 42)}
-                    </th>
-                    <td data-label="Description" style={{ maxWidth: '360px' }} title={tpl.description}>
-                      {truncateText(tpl.description, 85)}
+                    <th scope="row">{tpl.modalTitle}</th>
+                    <td data-label="Description" style={{ maxWidth: '380px' }}>
+                      {tpl.description}
                     </td>
                     <td data-label="Status">
                       <span
@@ -574,15 +363,11 @@ export default function CatalogFaqTab({
               ) : (
                 pagedFaqs.map((faq) => (
                   <tr key={faq.id}>
-                    <th
-                      scope="row"
-                      title={faq.question}
-                      style={{ fontFamily: 'var(--font-serif)', maxWidth: '260px' }}
-                    >
-                      {truncateText(faq.question, 54)}
+                    <th scope="row" style={{ fontFamily: 'var(--font-serif)', maxWidth: '280px' }}>
+                      {faq.question}
                     </th>
-                    <td data-label="Answer" style={{ maxWidth: '360px' }} title={faq.answer}>
-                      {truncateText(faq.answer, 85)}
+                    <td data-label="Answer" style={{ maxWidth: '380px' }}>
+                      {faq.answer}
                     </td>
                     <td data-label="Order">{faq.sortOrder}</td>
                     <td data-label="Actions">
@@ -630,19 +415,7 @@ export default function CatalogFaqTab({
         </div>
       )}
 
-      {subTab === 'packages' ? (
-        <TablePagination
-          page={pkgPage}
-          pageSize={pkgPageSize}
-          totalCount={packages.length}
-          onPageChange={setPkgPage}
-          onPageSizeChange={(next) => {
-            setPkgPageSize(next);
-            setPkgPage(1);
-          }}
-          itemLabel="packages"
-        />
-      ) : subTab === 'templates' ? (
+      {subTab === 'templates' ? (
         <TablePagination
           page={tplPage}
           pageSize={tplPageSize}
@@ -686,140 +459,6 @@ export default function CatalogFaqTab({
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-
-      {/* Indicative Package Dialog */}
-      <AdminDialog
-        open={pkgOpen}
-        onClose={() => setPkgOpen(false)}
-        title={pkgId ? 'EDIT INDICATIVE PACKAGE' : 'NEW INDICATIVE PACKAGE'}
-        footer={
-          <>
-            <button type="button" className="admin-btn-secondary" onClick={() => setPkgOpen(false)}>
-              Cancel
-            </button>
-            <button type="submit" form="pkg-form" className="admin-btn-primary" disabled={saving}>
-              <Check size={14} /> {saving ? 'SAVING...' : 'Save Package'}
-            </button>
-          </>
-        }
-      >
-        <form id="pkg-form" onSubmit={handleSavePackage} className="admin-form">
-          {error && <div className="admin-alert admin-alert-error">{error}</div>}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div className="admin-field">
-              <label htmlFor="pkg-name" className="admin-label">
-                PACKAGE NAME
-              </label>
-              <input
-                id="pkg-name"
-                required
-                value={pkgName}
-                onChange={(e) => setPkgName(e.target.value)}
-                placeholder="e.g. Audit"
-                className="admin-input"
-              />
-            </div>
-            <div className="admin-field">
-              <label htmlFor="pkg-price" className="admin-label">
-                PRICE LABEL
-              </label>
-              <input
-                id="pkg-price"
-                required
-                value={pkgPriceLabel}
-                onChange={(e) => setPkgPriceLabel(e.target.value)}
-                placeholder="e.g. Starting at £2,500"
-                className="admin-input"
-              />
-            </div>
-          </div>
-
-          <div className="admin-field">
-            <label htmlFor="pkg-desc" className="admin-label">
-              DESCRIPTION
-            </label>
-            <textarea
-              id="pkg-desc"
-              required
-              rows={3}
-              value={pkgDesc}
-              onChange={(e) => setPkgDesc(e.target.value)}
-              className="admin-textarea"
-            />
-          </div>
-
-          <div className="admin-field">
-            <label htmlFor="pkg-features" className="admin-label">
-              INCLUDED FEATURES (ONE PER LINE)
-            </label>
-            <textarea
-              id="pkg-features"
-              rows={4}
-              value={pkgFeatures}
-              onChange={(e) => setPkgFeatures(e.target.value)}
-              placeholder={'Full workflow audit\nWritten roadmap & ROI model\n1 stakeholder review call'}
-              className="admin-textarea"
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 90px', gap: '12px' }}>
-            <div className="admin-field">
-              <label htmlFor="pkg-cta" className="admin-label">
-                BUTTON LABEL
-              </label>
-              <input
-                id="pkg-cta"
-                value={pkgCtaLabel}
-                onChange={(e) => setPkgCtaLabel(e.target.value)}
-                className="admin-input"
-              />
-            </div>
-            <div className="admin-field">
-              <label htmlFor="pkg-badge" className="admin-label">
-                FEATURED RIBBON TEXT
-              </label>
-              <input
-                id="pkg-badge"
-                value={pkgFeaturedBadge}
-                onChange={(e) => setPkgFeaturedBadge(e.target.value)}
-                disabled={!pkgFeatured}
-                className="admin-input"
-              />
-            </div>
-            <div className="admin-field">
-              <label htmlFor="pkg-order" className="admin-label">
-                ORDER
-              </label>
-              <input
-                id="pkg-order"
-                type="number"
-                value={pkgOrder}
-                onChange={(e) => setPkgOrder(Number(e.target.value) || 0)}
-                className="admin-input"
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={pkgFeatured}
-                onChange={(e) => setPkgFeatured(e.target.checked)}
-              />
-              <span className="admin-label">Highlight as Featured Card</span>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={pkgPublished}
-                onChange={(e) => setPkgPublished(e.target.checked)}
-              />
-              <span className="admin-label">Visible on Services page</span>
-            </label>
-          </div>
-        </form>
-      </AdminDialog>
 
       {/* White-Label Template Dialog */}
       <AdminDialog

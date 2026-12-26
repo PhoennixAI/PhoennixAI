@@ -8,7 +8,7 @@ import RichTextEditor from './RichTextEditor';
 import TablePagination from './TablePagination';
 import SafeRichContent from '@/components/SafeRichContent';
 import { useAdminToast } from './AdminToastProvider';
-import { stripHtmlToText, truncateText } from '@/lib/sanitize-html';
+import { stripHtmlToText } from '@/lib/sanitize-html';
 import { trackAdminView } from '@/lib/audit-client';
 
 interface CaseStudyRow {
@@ -249,9 +249,7 @@ export default function CaseStudiesTab({
                     <span className="admin-badge badge-olive">{cs.metricHighlight}</span>
                   </th>
                   <td data-label="Client">
-                    <div style={{ fontWeight: 600 }} title={cs.clientName}>
-                      {truncateText(cs.clientName, 36)}
-                    </div>
+                    <div style={{ fontWeight: 600 }}>{cs.clientName}</div>
                     <div
                       style={{
                         fontFamily: "'Fira Code', var(--font-mono)",
@@ -259,19 +257,12 @@ export default function CaseStudiesTab({
                         color: 'var(--text-muted)',
                       }}
                     >
-                      /{truncateText(cs.slug, 32)}
+                      /{cs.slug}
                     </div>
                   </td>
                   <td data-label="Summary" style={{ maxWidth: '340px' }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }} title={cs.headline}>
-                      {truncateText(cs.headline, 60)}
-                    </div>
-                    <div
-                      style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}
-                      title={cs.summary}
-                    >
-                      {truncateText(cs.summary, 85)}
-                    </div>
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{cs.headline}</div>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>{cs.summary}</div>
                   </td>
                   <td data-label="Status">
                     <span className={`admin-badge ${cs.isPublished ? 'badge-success' : 'badge-neutral'}`}>

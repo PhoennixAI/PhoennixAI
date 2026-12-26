@@ -72,7 +72,7 @@ export const blogPostSchema = z.object({
   sections: z
     .array(
       z.object({
-        heading: z.string().trim().max(220).optional().default(''),
+        heading: z.string().trim().min(2, 'Section heading is required.'),
         body: z.string().trim().min(5, 'Section body is required.'),
       })
     )
@@ -193,7 +193,7 @@ export const legalDocumentSchema = z.object({
   summary: z.string().trim().min(10, 'Summary is required.').max(1200),
   effectiveDate: z.string().trim().min(2, 'Effective date is required.').max(80),
   version: z.string().trim().min(1, 'Version label is required.').max(40),
-  contentHtml: z.string().trim().min(1, 'Document body content is required.'),
+  contentHtml: z.string().trim().min(20, 'Document body content is required.'),
   isPublished: z.boolean().default(true),
 });
 
@@ -243,134 +243,5 @@ export const workspaceSettingsSchema = z.object({
     .min(1, 'About Contacts sheet tab name is required.')
     .max(120)
     .default('About Contacts'),
-});
-
-export const teamMemberSchema = z.object({
-  name: z.string().trim().min(2, 'Member name is required.').max(120),
-  slug: z.string().trim().max(140).optional(),
-  role: z.string().trim().min(2, 'Role / title is required.').max(160),
-  specialty: z.string().trim().max(180).optional().default(''),
-  bio: z.string().trim().min(10, 'Bio must be at least 10 characters.').max(2000),
-  imageUrl: optionalAssetOrHttpUrl.refine((v) => v.length > 0, {
-    message: 'Portrait image URL is required.',
-  }),
-  linkedinUrl: optionalHttpUrl
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  email: z
-    .string()
-    .trim()
-    .max(191)
-    .optional()
-    .nullable()
-    .refine((v) => !v || z.string().email().safeParse(v).success, {
-      message: 'Please provide a valid email address, or leave blank.',
-    })
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  isPublished: z.boolean().default(true),
-  sortOrder: z.number().int().min(0).max(9999).default(0),
-});
-
-export const testimonialSchema = z.object({
-  slug: z.string().trim().max(140).optional(),
-  name: z.string().trim().min(2, 'Client name is required.').max(120),
-  role: z.string().trim().min(2, 'Role / company is required.').max(180),
-  quote: z.string().trim().min(10, 'Quote is required.').max(1200),
-  avatarUrl: optionalAssetOrHttpUrl.refine((v) => v.length > 0, {
-    message: 'Client avatar URL is required.',
-  }),
-  isPublished: z.boolean().default(true),
-  sortOrder: z.number().int().min(0).max(9999).default(0),
-});
-
-export const demoCarouselSlideSchema = z.object({
-  eyebrow: z
-    .string()
-    .trim()
-    .max(80)
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  slug: z.string().trim().max(140).optional(),
-  title: z.string().trim().min(2, 'Slide title is required.').max(180),
-  description: z.string().trim().min(5, 'Slide description is required.').max(1000),
-  ctaLabel: z.string().trim().min(1, 'CTA button label is required.').max(80),
-  actionType: z.enum(['scroll', 'connect', 'filter-research', 'link']).default('scroll'),
-  actionTarget: z
-    .string()
-    .trim()
-    .max(500)
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  artworkSrc: optionalAssetOrHttpUrl.refine((v) => v.length > 0, {
-    message: 'Artwork image path or URL is required.',
-  }),
-  artworkAlt: z.string().trim().max(255).optional().default('Demo Hub featured artwork'),
-  meshBgSrc: optionalAssetOrHttpUrl
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  waveBgSrc: optionalAssetOrHttpUrl
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  fullBleedArtwork: z.boolean().default(false),
-  isPublished: z.boolean().default(true),
-  sortOrder: z.number().int().min(0).max(9999).default(0),
-});
-
-export const demoHubItemSchema = z.object({
-  slug: z.string().trim().max(140).optional(),
-  title: z.string().trim().min(2, 'Product title is required.').max(180),
-  description: z.string().trim().min(5, 'Description is required.').max(1500),
-  imageUrl: optionalAssetOrHttpUrl
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  badge: z
-    .string()
-    .trim()
-    .max(80)
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  badgeVariant: z.enum(['olive', 'muted']).default('olive'),
-  categories: z
-    .array(z.enum(['NEW RELEASES', 'TRAINING', 'GAMING', 'RESEARCH', 'PARTNERS', 'COMMUNITY']))
-    .min(1, 'Select at least one category.'),
-  primaryLabel: z.string().trim().min(1, 'Primary button label is required.').max(80),
-  primaryHref: optionalAssetOrHttpUrl
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  primaryTopic: z
-    .string()
-    .trim()
-    .max(180)
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  secondaryLabel: z
-    .string()
-    .trim()
-    .max(80)
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  secondaryHref: optionalAssetOrHttpUrl
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  secondaryTopic: z
-    .string()
-    .trim()
-    .max(180)
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
-  isPublished: z.boolean().default(true),
-  sortOrder: z.number().int().min(0).max(9999).default(0),
 });
 

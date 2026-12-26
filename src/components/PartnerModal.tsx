@@ -296,7 +296,7 @@ export default function PartnerModal({
                 >
                   {isSubmitting ? 'SUBMITTING...' : (
                     <>
-                      SUBMIT  
+                      SUBMIT APPLICATION <ArrowRight size={15} />
                     </>
                   )}
                 </button>

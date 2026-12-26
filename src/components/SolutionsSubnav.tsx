@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 interface SolutionsSubnavProps {
   title?: string;
   subtitle?: string;
-  subnavFirst?: boolean;
 }
 
 const SUBNAV_ITEMS = [
@@ -22,11 +21,8 @@ const SUBNAV_ITEMS = [
 export default function SolutionsSubnav({
   title = 'SOLUTIONS ECOSYSTEM',
   subtitle = 'Real code. Deployed architecture. Explore our active internal labs, client case studies, and white-label core templates built for enterprise scale.',
-  subnavFirst,
 }: SolutionsSubnavProps) {
   const pathname = usePathname() || '';
-  const placeSubnavOnTop =
-    subnavFirst ?? (pathname !== '' && pathname !== '/solutions-hub');
 
   const isActive = (href: string) => {
     if (href === '/solutions-hub/in-house-labs') {
@@ -39,59 +35,35 @@ export default function SolutionsSubnav({
     return pathname.startsWith(href);
   };
 
-  const subnavBar = (
-    <nav
-      className={`solutions-subnav ${placeSubnavOnTop ? 'solutions-subnav-top' : ''}`}
-      aria-label="Solutions Hub Sections"
-    >
-      <div className="container">
-        <div className="solutions-subnav-links">
-          {SUBNAV_ITEMS.map((item) => {
-            const active = isActive(item.href);
-            return (
+  return (
+    <>
+      <section className="solutions-hero-section">
+        <div className="container">
+          <div data-aos="fade-up" data-aos-duration="600">
+            <h1 className="solutions-hero-title">{title}</h1>
+            <p className="solutions-hero-subtitle">{subtitle}</p>
+          </div>
+        </div>
+      </section>
+
+      <nav className="solutions-subnav" aria-label="Solutions Hub Sections">
+        <div className="container">
+          <div className="solutions-subnav-links">
+            {SUBNAV_ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`solutions-subnav-link ${active ? 'active' : ''}`}
+                className={`solutions-subnav-link ${
+                  isActive(item.href) ? 'active' : ''
+                }`}
               >
                 {item.label}
               </Link>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </div>
-    </nav>
-  );
-
-  const heroSection = (
-    <section
-      className={`solutions-hero-section ${
-        placeSubnavOnTop ? 'solutions-hero-after-subnav' : ''
-      }`}
-    >
-      <div className="container">
-        <div data-aos="fade-up" data-aos-duration="600">
-          <h1 className="solutions-hero-title">{title}</h1>
-          <p className="solutions-hero-subtitle">{subtitle}</p>
-        </div>
-      </div>
-    </section>
-  );
-
-  if (placeSubnavOnTop) {
-    return (
-      <>
-        {subnavBar}
-        {heroSection}
-      </>
-    );
-  }
-
-  return (
-    <>
-      {heroSection}
-      {subnavBar}
+      </nav>
     </>
   );
 }
+

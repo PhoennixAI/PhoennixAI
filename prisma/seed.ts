@@ -1,8 +1,6 @@
 import { PrismaClient, AdminRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { DEFAULT_LEGAL_DOCUMENTS } from '../src/data/legalDocuments';
-import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogPosts';
-import { DEFAULT_TESTIMONIALS } from '../src/data/testimonials';
 
 const prisma = new PrismaClient();
 
@@ -40,52 +38,104 @@ async function main() {
     console.log(`[seed] SUPER_ADMIN account already exists: ${seedEmail}`);
   }
 
-  // 1b. Seed Testimonials if empty
-  if (prisma.testimonial) {
-    const existingTestimonials = await prisma.testimonial.count();
-    if (existingTestimonials === 0) {
-      await prisma.testimonial.createMany({
-        data: DEFAULT_TESTIMONIALS.map((t) => ({
-          slug: t.slug,
-          name: t.name,
-          role: t.role,
-          quote: t.quote,
-          avatarUrl: t.avatarUrl,
-          isPublished: t.isPublished,
-          sortOrder: t.sortOrder,
-        })),
-      });
-      console.log(`[seed] Seeded ${DEFAULT_TESTIMONIALS.length} testimonials.`);
-    } else {
-      console.log(`[seed] Testimonials already exist (${existingTestimonials}).`);
-    }
-  }
-
   // 2. Seed Blog Posts
-  const blogPosts = DEFAULT_BLOG_ARTICLES.map((post) => ({
-    slug: post.id,
-    title: post.title,
-    excerpt: post.excerpt,
-    categoryLabel: post.categoryLabel,
-    filterKey: post.filterKey,
-    readTime: post.readTime,
-    author: post.author,
-    dateLabel: post.date,
-    featuredImage: post.image,
-    imagePosition: post.imagePosition ?? 'center',
-    isFeatured: Boolean(post.featured),
-    isPublished: true,
-    sectionsJson: JSON.stringify(post.sections),
-  }));
+  const blogPosts = [
+    {
+      slug: 'invisible-cost-manual-workflows',
+      title:
+        'The Invisible Cost of Manual Workflows: How much is a disjointed SaaS stack costing your enterprise?',
+      excerpt:
+        'Most enterprise organizations are leaking capital without realizing it and it never shows up as a single line item on the balance sheet.',
+      categoryLabel: 'ENTERPRISE AI STRATEGY',
+      filterKey: 'STRATEGY',
+      readTime: '9 min read',
+      author: 'PHOENNIXAI TEAM',
+      dateLabel: '3 Sept, 2026',
+      featuredImage: '/deebe988389530890b26e194296bfa9a865cec79.png',
+      imagePosition: 'center 76%',
+      isFeatured: true,
+      isPublished: true,
+      sectionsJson: JSON.stringify([
+        {
+          heading: 'Why SaaS Sprawl Masks True Operational Overhead',
+          body: 'Every disconnected CRM, spreadsheet tracker, billing ledger, and chat channel forces high-value staff to act as human middleware. Across mid-market and enterprise teams, re-keying records, chasing approvals, and reconciling version drift routinely consumes 18% to 30% of weekly operational capacity—yet never appears on a software invoice.',
+        },
+        {
+          heading: 'Quantifying the Hidden Tax',
+          body: 'Start by auditing three metrics across your top five recurring workflows: total human touch-time per transaction, average error-rework rate, and latency between trigger and completion. Multiplying those figures by loaded team cost almost always reveals six-to-seven-figure annual leakage.',
+        },
+        {
+          heading: 'Moving to a Unified, Deterministic Pipeline',
+          body: 'Rather than ripping out core systems, modern AI orchestration layers sit cleanly on top of your existing stack—ingesting events, enforcing deterministic validation rules, and escalating only genuine exceptions to human reviewers.',
+        },
+      ]),
+    },
+    {
+      slug: 'building-vs-licensing-white-label-ai',
+      title:
+        'Building vs. Licensing: Why Forward-Thinking Agencies Are Moving to White-Label AI Infrastructure',
+      excerpt:
+        'The biggest mistake a growing agency or scaling enterprise can make is falling into the “Build from Scratch”',
+      categoryLabel: 'ENTERPRISE AI STRATEGY',
+      filterKey: 'STRATEGY',
+      readTime: '9 min read',
+      author: 'PHOENNIXAI TEAM',
+      dateLabel: '3 Sept, 2026',
+      featuredImage: '/602ec486ec4ca68b87a70af91a0b1fa3f653a4a4.png',
+      imagePosition: 'center',
+      isFeatured: false,
+      isPublished: true,
+      sectionsJson: JSON.stringify([
+        {
+          heading: 'The Build-from-Scratch Trap',
+          body: 'Engineering bespoke authentication, observability, webhook retries, billing hooks, and guardrail layers from scratch burns months of runway before a single customer workflow ever ships. Meanwhile, maintenance overhead compounds with every client deployment.',
+        },
+        {
+          heading: 'The Economics of White-Label Core Infrastructure',
+          body: 'Licensing battle-tested, white-label automation cores lets technical teams preserve 100% brand ownership and source-level customizability while cutting time-to-production from quarters down to weeks.',
+        },
+        {
+          heading: 'Where to Build Custom vs. Where to License',
+          body: 'Reserve custom engineering for domain-specific logic, proprietary datasets, and UX differentiation. License repeatable infrastructure primitives—ingestion pipelines, SLA ticketing cores, and payment/KYC orchestration—so your engineers stay focused on client value.',
+        },
+      ]),
+    },
+    {
+      slug: '3-step-operations-audit',
+      title:
+        "The 3-Step Operations Audit: Mapping Your Team's Internal Bottlenecks Before You Automate",
+      excerpt:
+        "You cannot automate a process that you do not understand. Map it first, here's the framework we use",
+      categoryLabel: 'INDUSTRY TREND AND USE CASE',
+      filterKey: 'USE CASES',
+      readTime: '9 min read',
+      author: 'PHOENNIXAI TEAM',
+      dateLabel: '3 Sept, 2026',
+      featuredImage: '/357f32302b6a7244c3eb0dd9704146940e0a1c26.png',
+      imagePosition: 'center',
+      isFeatured: false,
+      isPublished: true,
+      sectionsJson: JSON.stringify([
+        {
+          heading: 'Step 1: Trace Data Flows Across Departments',
+          body: 'Before writing a single prompt or webhook, map how requests move across HR, Finance, Sales, and Support. Mark every handoff where data switches tools, waits in an inbox, or requires manual copy-pasting.',
+        },
+        {
+          heading: 'Step 2: Isolate High-Frequency Blockages',
+          body: 'Rank every bottleneck by volume, error impact, and rule determinism. Automating a brittle, low-volume edge case rarely pays back; automating high-frequency triage, invoicing, or onboarding loops unlocks immediate ROI.',
+        },
+        {
+          heading: 'Step 3: Define Guardrails & Ownership Before Build',
+          body: 'Establish clear failure modes, human-in-the-loop escalation thresholds, and an operational owner for each automated loop. Only once the blueprint is verified should engineering begin.',
+        },
+      ]),
+    },
+  ];
 
   for (const post of blogPosts) {
     await prisma.blogPost.upsert({
       where: { slug: post.slug },
-      update: {
-        title: post.title,
-        excerpt: post.excerpt,
-        sectionsJson: post.sectionsJson,
-      },
+      update: {},
       create: post,
     });
   }

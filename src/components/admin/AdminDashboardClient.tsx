@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Inbox,
@@ -14,9 +14,6 @@ import {
   Scale,
   Globe,
   Users,
-  UserCheck,
-  MessageSquareQuote,
-  LayoutPanelTop,
   ShieldCheck,
   Settings,
   LogOut,
@@ -32,9 +29,6 @@ import CampaignsTab from './CampaignsTab';
 import BlogTab from './BlogTab';
 import CaseStudiesTab from './CaseStudiesTab';
 import CareersTab from './CareersTab';
-import TeamTab from './TeamTab';
-import TestimonialsTab from './TestimonialsTab';
-import DemoHubTab from './DemoHubTab';
 import CatalogFaqTab from './CatalogFaqTab';
 import LegalPagesTab from './LegalPagesTab';
 import SiteSettingsTab from './SiteSettingsTab';
@@ -70,10 +64,7 @@ const NAV_ITEMS = [
   { id: 'blog', label: 'Blog Articles', icon: FileText },
   { id: 'case-studies', label: 'Case Studies', icon: Layers },
   { id: 'careers', label: 'Career Roles', icon: Briefcase },
-  { id: 'team', label: 'Team Members', icon: UserCheck },
-  { id: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote },
-  { id: 'demo-hub', label: 'Demo Hub & Sliders', icon: LayoutPanelTop },
-  { id: 'catalog', label: 'Packages, Kits & FAQs', icon: Boxes },
+  { id: 'catalog', label: 'Marketplace & FAQs', icon: Boxes },
   { id: 'legal', label: 'Legal & Security Pages', icon: Scale },
   { id: 'site-settings', label: 'Site & Footer Info', icon: Globe },
   { id: 'users', label: 'Users & Access', icon: Users },
@@ -110,34 +101,19 @@ function applyCmsTheme(pref: 'LIGHT' | 'DARK' | 'SYSTEM'): void {
   }
 }
 
-function resolveTabFromPathname(pathname: string | null): string {
-  if (!pathname || pathname === '/admin/dashboard') return 'overview';
-  const prefix = '/admin/dashboard/';
-  if (!pathname.startsWith(prefix)) return 'overview';
-  const segment = pathname.slice(prefix.length).split('/')[0] || 'overview';
-  return NAV_ITEMS.some((item) => item.id === segment) ? segment : 'overview';
-}
-
-function getTabRoutePath(tabId: string): string {
-  return tabId === 'overview' ? '/admin/dashboard' : `/admin/dashboard/${tabId}`;
-}
-
 export default function AdminDashboardClient({
   initialUser,
   initialWorkspace,
 }: {
   initialUser: DashboardUser;
   initialWorkspace: WorkspaceBranding;
-  children?: React.ReactNode;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const toast = useAdminToast();
   const [user, setUser] = useState<DashboardUser>(initialUser);
   const [workspace, setWorkspace] = useState<WorkspaceBranding>(initialWorkspace);
-  const routeTab = resolveTabFromPathname(pathname);
   const [activeTab, setActiveTab] = useState<string>(
-    initialWorkspace.enforceTwoFactor && !initialUser.twoFactorEnabled ? 'security' : routeTab
+    initialWorkspace.enforceTwoFactor && !initialUser.twoFactorEnabled ? 'security' : 'overview'
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [overview, setOverview] = useState<OverviewData | null>(null);
@@ -214,39 +190,11 @@ export default function AdminDashboardClient({
     loadOverview();
   }, [loadOverview]);
 
-  const canManageUsers = user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
-
-  const navigateToTab = useCallback(
-    (tabId: string) => {
-      const targetTab =
-        twoFaLockedOut ? 'security' : tabId === 'users' && !canManageUsers ? 'overview' : tabId;
-      const targetPath = getTabRoutePath(targetTab);
-      setActiveTab(targetTab);
-      if (pathname !== targetPath) {
-        router.push(targetPath);
-      }
-    },
-    [twoFaLockedOut, canManageUsers, pathname, router]
-  );
-
   useEffect(() => {
-    const nextRouteTab = resolveTabFromPathname(pathname);
-    if (twoFaLockedOut && nextRouteTab !== 'security') {
+    if (twoFaLockedOut && activeTab !== 'security') {
       setActiveTab('security');
-      if (pathname !== '/admin/dashboard/security') {
-        router.replace('/admin/dashboard/security');
-      }
-      return;
     }
-    if (nextRouteTab === 'users' && !canManageUsers) {
-      setActiveTab('overview');
-      if (pathname !== '/admin/dashboard') {
-        router.replace('/admin/dashboard');
-      }
-      return;
-    }
-    setActiveTab(nextRouteTab);
-  }, [pathname, twoFaLockedOut, canManageUsers, router]);
+  }, [twoFaLockedOut, activeTab]);
 
   useEffect(() => {
     if (lastLoggedTabRef.current === activeTab) return;
@@ -273,6 +221,7 @@ export default function AdminDashboardClient({
 
   const unreadCount = overview?.kpis.unreadSubmissions ?? 0;
   const softDeletedCount = overview?.kpis.security.softDeletedCount ?? 0;
+  const canManageUsers = user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
   const visibleNavItems = NAV_ITEMS.filter((item) => item.id !== 'users' || canManageUsers);
 
   const initials = (user.fullName || user.email)
@@ -323,7 +272,7 @@ export default function AdminDashboardClient({
                   }
                   onClick={() => {
                     if (isLocked) return;
-                    navigateToTab(item.id);
+                    setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
                   className={`admin-nav-btn ${isActive ? 'active' : ''}`}
@@ -351,7 +300,7 @@ export default function AdminDashboardClient({
             className="admin-user-box admin-user-box-btn"
             onClick={() => {
               if (!twoFaLockedOut) {
-                navigateToTab('settings');
+                setActiveTab('settings');
                 setMobileMenuOpen(false);
               }
             }}
@@ -407,7 +356,7 @@ export default function AdminDashboardClient({
                 type="button"
                 className="admin-badge badge-danger"
                 style={{ cursor: 'pointer' }}
-                onClick={() => navigateToTab('security')}
+                onClick={() => setActiveTab('security')}
                 title="Open Security & 2FA to enroll"
               >
                 2FA RECOMMENDED
@@ -450,7 +399,7 @@ export default function AdminDashboardClient({
               data={overview}
               loading={loadingOverview}
               userRole={user.role}
-              onNavigateTab={navigateToTab}
+              onNavigateTab={(t) => setActiveTab(t)}
             />
           )}
 
@@ -482,18 +431,6 @@ export default function AdminDashboardClient({
             <CareersTab userRole={user.role} onChanged={loadOverview} />
           )}
 
-          {!twoFaLockedOut && activeTab === 'team' && (
-            <TeamTab userRole={user.role} onChanged={loadOverview} />
-          )}
-
-          {!twoFaLockedOut && activeTab === 'testimonials' && (
-            <TestimonialsTab userRole={user.role} onChanged={loadOverview} />
-          )}
-
-          {!twoFaLockedOut && activeTab === 'demo-hub' && (
-            <DemoHubTab userRole={user.role} onChanged={loadOverview} />
-          )}
-
           {!twoFaLockedOut && activeTab === 'catalog' && (
             <CatalogFaqTab userRole={user.role} onChanged={loadOverview} />
           )}
@@ -515,7 +452,7 @@ export default function AdminDashboardClient({
               currentUser={user}
               enforceTwoFactor={workspace.enforceTwoFactor}
               onUserStateChanged={loadOverview}
-              onNavigateTab={navigateToTab}
+              onNavigateTab={(t) => setActiveTab(t)}
               auditRefreshKey={auditRefreshKey}
             />
           )}

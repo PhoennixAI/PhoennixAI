@@ -6,7 +6,6 @@ import Hero from '@/components/Hero';
 import MetricsRibbon from '@/components/MetricsRibbon';
 import CoreCapabilities from '@/components/CoreCapabilities';
 import IntegrationProtocol from '@/components/IntegrationProtocol';
-import Testimonials from '@/components/Testimonials';
 import CtaSection from '@/components/CtaSection';
 import Footer from '@/components/Footer';
 import VideoModal from '@/components/VideoModal';
@@ -47,9 +46,6 @@ export default function HomePage() {
 
         {/* Our Integration Protocol (4-stage Deployment Framework) */}
         <IntegrationProtocol />
-
-        {/* Client Testimonials */}
-        <Testimonials />
 
         {/* Call To Action Banner */}
         <CtaSection onOpenBooking={() => setBookingModalOpen(true)} />

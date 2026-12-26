@@ -26,15 +26,6 @@ export async function PUT(
   await ensureLegalDocumentsSeeded();
   const data = parsed.data;
   const cleanHtml = sanitizeDocumentHtml(data.contentHtml);
-  if (!cleanHtml) {
-    return NextResponse.json(
-      {
-        error:
-          'Document body did not contain any supported safe HTML. Embedded iframes must use an https:// or relative / URL.',
-      },
-      { status: 400 }
-    );
-  }
 
   const updated = await prisma.legalDocument.update({
     where: { slug },

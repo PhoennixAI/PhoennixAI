@@ -10,7 +10,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { DEFAULT_SITE_SETTINGS, type SiteSettingsData } from '@/lib/site-settings';
-import { ACADEMY_URL } from '@/lib/cal-links';
 
 interface FooterProps {
   onOpenDemo: () => void;
@@ -76,7 +75,7 @@ export default function Footer({ onOpenDemo }: FooterProps) {
         <div className="footer-top-grid">
           {/* Column 1: Brand & Description */}
           <div className="footer-brand-col">
-            {/* <a href="#" aria-label="PhoennixAI Home">
+            <a href="#" aria-label="PhoennixAI Home">
               <Image
                 src="/logo.png"
                 alt="PhoennixAI"
@@ -84,20 +83,7 @@ export default function Footer({ onOpenDemo }: FooterProps) {
                 height={54}
                 style={{ objectFit: 'contain', height: '38px', width: 'auto' }}
               />
-            </a> */}
-             <Link href="/" className="nav-logo-link" aria-label="PhoennixAI Home">
-            <Image
-              src="/logo-mark.png"
-              alt=""
-              width={18}
-              height={18}
-              priority
-              className="nav-logo-mark"
-            />
-            <span className="nav-brand-wordmark" style={{fontSize: "19px"}}>
-              Phoenn<span className="nav-brand-accent" style={{fontSize: "19px"}}>ix</span>AI
-            </span>
-          </Link>
+            </a>
 
             <p className="footer-desc">
               We create AI powered operating systems for modern businesses. Automating workflow, enhancing customer support and turning data into decisions.
@@ -168,12 +154,7 @@ export default function Footer({ onOpenDemo }: FooterProps) {
                 </button>
               </li>
               <li>
-                <a
-                  href={ACADEMY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer-link"
-                >
+                <a href="#academy" className="footer-link">
                   Academy <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
                 </a>
               </li>

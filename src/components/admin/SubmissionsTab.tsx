@@ -8,7 +8,6 @@ import TablePagination from './TablePagination';
 import TimelineFilterPopover from './TimelineFilterPopover';
 import { useAdminToast } from './AdminToastProvider';
 import { trackAdminView } from '@/lib/audit-client';
-import { truncateText } from '@/lib/sanitize-html';
 
 export interface SubmissionRecord {
   id: string;
@@ -376,27 +375,23 @@ export default function SubmissionsTab({
                     <span className="admin-badge badge-olive">{item.type}</span>
                   </td>
                   <td data-label="Contact / Org">
-                    <div
-                      style={{ fontWeight: 600 }}
-                      title={item.companyName || item.fullName || 'Guest'}
-                    >
-                      {truncateText(item.companyName || item.fullName || 'Guest', 38)}
+                    <div style={{ fontWeight: 600 }}>
+                      {item.companyName || item.fullName || 'Guest'}
                     </div>
                     {item.email && (
                       <div
-                        title={item.email}
                         style={{
                           fontFamily: "'Fira Code', var(--font-mono)",
                           fontSize: '0.73rem',
                           color: 'var(--text-muted)',
                         }}
                       >
-                        {truncateText(item.email, 38)}
+                        {item.email}
                       </div>
                     )}
                   </td>
-                  <td data-label="Summary" style={{ maxWidth: '300px' }} title={item.summary || undefined}>
-                    {item.summary ? truncateText(item.summary, 75) : '—'}
+                  <td data-label="Summary" style={{ maxWidth: '300px' }}>
+                    {item.summary || '—'}
                     {item.cvFileName && (
                       <div
                         style={{

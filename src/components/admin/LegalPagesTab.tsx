@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Scale,
@@ -46,10 +46,6 @@ export default function LegalPagesTab({
   const toast = useAdminToast();
   const [docs, setDocs] = useState<LegalDocumentRow[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<LegalSlug>('terms-and-conditions');
-  const selectedSlugRef = useRef<LegalSlug>(selectedSlug);
-  useEffect(() => {
-    selectedSlugRef.current = selectedSlug;
-  }, [selectedSlug]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -82,13 +78,15 @@ export default function LegalPagesTab({
           const data = await res.json();
           const items: LegalDocumentRow[] = data.items || [];
           setDocs(items);
-          const targetSlug = preferredSlug ?? selectedSlugRef.current;
-          const active = items.find((d) => d.slug === targetSlug) || items[0];
-          if (active) {
-            selectedSlugRef.current = active.slug;
-            setSelectedSlug(active.slug);
-            hydrateForm(active);
-          }
+          setSelectedSlug((prevSlug) => {
+            const targetSlug = preferredSlug ?? prevSlug;
+            const active = items.find((d) => d.slug === targetSlug) || items[0];
+            if (active) {
+              hydrateForm(active);
+              return active.slug;
+            }
+            return prevSlug;
+          });
         }
       } finally {
         setLoading(false);

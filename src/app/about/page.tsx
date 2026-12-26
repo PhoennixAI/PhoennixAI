@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/site-settings';
-import { ACADEMY_URL } from '@/lib/cal-links';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -48,7 +47,7 @@ const VALUES_IN_PRACTICE = [
       'We measure success by the problems solved: time saved, errors reduced, capacity created, and lives made easier.',
   },
   {
-    title: 'Trust',
+    title: 'Stewardship',
     description:
       'We treat data, talent, and technology as resources entrusted to us, not just tools to be exploited.',
   },
@@ -146,16 +145,17 @@ export default function AboutPage() {
                 <h1 className="about-hero-title">About Phoennix AI</h1>
 
                 <p className="about-hero-desc">
-                 We are a software and automation company building the foundational platforms 
-                 that power modern organisations. By combining intelligent AI agents, modular 
-                 SaaS architecture, and cloud-native engineering, we deliver end-to-end solutions 
-                 that help teams operate effectively, accelerate discovery, and scale across healthcare, 
-                 education, gaming, and research.
+                  Phoennix AI is an automation and software agency dedicated to helping
+                  organisations lead in the digital era. We design AI agents, automations, and
+                  SaaS products that are technically robust, ethically grounded, and user-friendly.
                 </p>
 
                 <div className="about-hero-actions">
-                  <Link href="/teams" className="about-btn-primary">
-                    MEET THE TEAM
+                  <a href="#next-steps" className="about-btn-primary">
+                    DISCUSS A PROJECT
+                  </a>
+                  <Link href="/blog" className="about-btn-outline">
+                    Read our insights
                   </Link>
                 </div>
               </div>
@@ -193,11 +193,9 @@ export default function AboutPage() {
                 <div className="partners-overview-body">
                   <h2 className="about-vm-title">Vision</h2>
                   <p className="partners-overview-desc">
-                    To power the next era of intelligent operations, 
-                    building the foundational AI platforms that enable 
-                    organisations across healthcare, education, gaming, 
-                    and research to solve their hardest challenges and 
-                    operate at peak potential.
+                    To serve as a trusted technology partner for businesses, public-sector teams,
+                    and education providers seeking to serve people better through AI and software.
+                    We focus on impacting the metrics that matter.
                   </p>
                 </div>
               </div>
@@ -217,44 +215,16 @@ export default function AboutPage() {
                 <div className="partners-overview-body">
                   <h2 className="about-vm-title">Mission</h2>
                   <p className="partners-overview-desc">
-                    We build end-to-end AI platforms, intelligent agents, 
-                    and custom software that simplify complex operations and 
-                    help organisations run effectively. Grounded in technical excellence, 
-                    ethical AI, and continuous innovation, we turn ambitious ideas into 
-                    scalable, high-performance systems that create lasting impact.
+                    We develop intelligent, user-centric digital solutions that meet international
+                    standards. Our work improves efficiency and unlocks new forms of service and
+                    learning while aligning with integrity, stewardship, and long-term impact.
                   </p>
                 </div>
               </div>
             </div>
           </div>
         </section>
-         {/* SECTION 3: Values in Practice (Attachment 2 Bottom) */}
-        <section className="about-values-section">
-          <div className="container">
-            <div data-aos="fade-up" data-aos-duration="600">
-              <div className="partners-pill-badge">
-                <span className="dot" />
-                VALUES IN PRACTICE
-              </div>
-            </div>
 
-            <div className="about-values-grid">
-              {VALUES_IN_PRACTICE.map((val, idx) => (
-                <div
-                  key={val.title}
-                  className="about-value-item"
-                  data-aos="fade-up"
-                  data-aos-duration="600"
-                  data-aos-delay={idx * 70}
-                >
-                  <h3 className="about-value-title">{val.title}</h3>
-                  <p className="about-value-desc">{val.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-        
         {/* SECTION 2: How Phoennix AI Works with You (Attachment 2 Top) */}
         <section className="about-works-section">
           <div className="container">
@@ -263,7 +233,7 @@ export default function AboutPage() {
               data-aos="fade-up"
               data-aos-duration="600"
             >
-              How We Work With You
+              How Phoennix AI Works with You
             </h2>
 
             <div className="about-works-grid">
@@ -303,10 +273,35 @@ export default function AboutPage() {
           </div>
         </section>
 
-       
+        {/* SECTION 3: Values in Practice (Attachment 2 Bottom) */}
+        <section className="about-values-section">
+          <div className="container">
+            <div data-aos="fade-up" data-aos-duration="600">
+              <div className="partners-pill-badge">
+                <span className="dot" />
+                VALUES IN PRACTICE
+              </div>
+            </div>
+
+            <div className="about-values-grid">
+              {VALUES_IN_PRACTICE.map((val, idx) => (
+                <div
+                  key={val.title}
+                  className="about-value-item"
+                  data-aos="fade-up"
+                  data-aos-duration="600"
+                  data-aos-delay={idx * 70}
+                >
+                  <h3 className="about-value-title">{val.title}</h3>
+                  <p className="about-value-desc">{val.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* SECTION 4: One Partner for AI & SaaS (Attachment 3 Top) */}
-        {/* <section className="about-lifecycle-section">
+        <section className="about-lifecycle-section">
           <div className="container">
             <div className="about-lifecycle-grid" data-aos="fade-up" data-aos-duration="650">
               <div>
@@ -331,10 +326,10 @@ export default function AboutPage() {
               </div>
             </div>
           </div>
-        </section> */}
+        </section>
 
         {/* SECTION 5: From Automation to Full Products (Attachment 3 Bottom) */}
-        {/* <section className="about-ecosystems-section">
+        <section className="about-ecosystems-section">
           <div className="container">
             <div data-aos="fade-up" data-aos-duration="600">
               <div className="partners-pill-badge">
@@ -361,7 +356,7 @@ export default function AboutPage() {
                 data-aos-duration="700"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {/* <img
+                <img
                   src="/df74d4de71b8c265b56fddeba9cd32221fafbc9e.png"
                   alt="Integrated AI ecosystem and SaaS product architecture"
                   className="about-ecosystems-img"
@@ -396,14 +391,14 @@ export default function AboutPage() {
               </div>
             </div>
           </div>
-        </section> */} 
+        </section>
 
         {/* SECTION 6: Next Steps / Send a Message (Attachment 4) */}
-        {/* <section className="about-next-section" id="next-steps">
+        <section className="about-next-section" id="next-steps">
           <div className="container">
-            <div className="about-next-grid"> */}
+            <div className="about-next-grid">
               {/* Left Column */}
-              {/* <div data-aos="fade-up" data-aos-duration="600">
+              <div data-aos="fade-up" data-aos-duration="600">
                 <div className="partners-pill-badge">
                   <span className="dot" />
                   NEXT STEPS
@@ -428,10 +423,10 @@ export default function AboutPage() {
                     {contactEmail}
                   </a>
                 </p>
-              </div> */}
+              </div>
 
               {/* Right Column: Send a Message Form Card */}
-              {/* <div
+              <div
                 className="about-form-card"
                 data-aos="fade-up"
                 data-aos-duration="650"
@@ -556,12 +551,16 @@ export default function AboutPage() {
               </div>
             </div>
           </div>
-        </section> */}
+        </section>
 
-        {/* SECTION 7: PhoennixAI Academy CTA Banner */}
-        <section className="site-cta-banner-section">
+        {/* SECTION 7: PhoennixAI Academy CTA Banner (Attachment 5) */}
+        <section className="about-academy-section">
           <div className="container">
-            <div className="partner-cta-card" data-aos="fade-up" data-aos-duration="700">
+            <div
+              className="partner-cta-card"
+              data-aos="fade-up"
+              data-aos-duration="700"
+            >
               <div className="partner-cta-content">
                 <div className="partners-pill-badge about-academy-pill">
                   <span className="dot" />
@@ -569,17 +568,16 @@ export default function AboutPage() {
                 </div>
                 <h2 className="partner-cta-title">Want to learn how we build?</h2>
                 <p className="partner-cta-subtitle">
-                  Our Academy is where we teach the systems and workflows behind our own agents,
-                  so you can run them for yourself.
+                  PhoennixAI Academy is where we teach the systems and workflows behind our own
+                  agents, so you can run them for yourself.
                 </p>
-                <a
-                  href={ACADEMY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
                   className="partner-cta-btn"
+                  onClick={() => handleOpenConnect('PhoennixAI Academy')}
                 >
-                  Explore Site
-                </a>
+                  Visit the Academy
+                </button>
               </div>
             </div>
           </div>

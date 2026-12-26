@@ -18,7 +18,6 @@ import ConfirmDialog from './ConfirmDialog';
 import TablePagination from './TablePagination';
 import { useAdminToast } from './AdminToastProvider';
 import { trackAdminView } from '@/lib/audit-client';
-import { truncateText } from '@/lib/sanitize-html';
 
 type RoleOption = 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR' | 'VIEWER';
 
@@ -72,9 +71,6 @@ const TRASH_FILTER_OPTIONS = [
   { key: 'career', label: 'Career Roles' },
   { key: 'white-label', label: 'White-Label' },
   { key: 'faq', label: 'FAQs' },
-  { key: 'team-member', label: 'Team Members' },
-  { key: 'demo-slide', label: 'Demo Slides' },
-  { key: 'demo-item', label: 'Demo Products' },
   { key: 'campaign', label: 'Campaigns' },
   { key: 'admin-user', label: 'Admin Users' },
 ];
@@ -767,17 +763,10 @@ export default function UsersManagementTab({
                 ) : (
                   pagedTrash.map((item) => (
                     <tr key={`${item.entityType}:${item.id}`}>
-                      <th
-                        scope="row"
-                        title={item.label}
-                        style={{ fontFamily: 'var(--font-serif)', maxWidth: '300px' }}
-                      >
-                        <div>{truncateText(item.label, 52)}</div>
-                        <div
-                          title={item.sublabel}
-                          style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}
-                        >
-                          {truncateText(item.sublabel, 60)}
+                      <th scope="row" style={{ fontFamily: 'var(--font-serif)', maxWidth: '300px' }}>
+                        <div>{item.label}</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          {item.sublabel}
                         </div>
                       </th>
                       <td data-label="Type">

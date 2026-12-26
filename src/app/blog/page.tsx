@@ -1,27 +1,116 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import React, { useState, useMemo, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ConnectModal from '@/components/ConnectModal';
-import { ACADEMY_URL } from '@/lib/cal-links';
 import VideoModal from '@/components/VideoModal';
 import SafeRichContent from '@/components/SafeRichContent';
-import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
-import {
-  DEFAULT_BLOG_ARTICLES,
-  type BlogArticle,
-  type BlogFilterCategory,
-} from '@/data/blogPosts';
+import { ArrowRight, ExternalLink, X, Check } from 'lucide-react';
 
-type FilterCategory = BlogFilterCategory;
+type FilterCategory = 'ALL' | 'STRATEGY' | 'USE CASES' | 'TECHNICAL';
 
-const FEATURED_ARTICLE: BlogArticle =
-  DEFAULT_BLOG_ARTICLES.find((a) => a.featured) || DEFAULT_BLOG_ARTICLES[0];
-const GRID_ARTICLES: BlogArticle[] = DEFAULT_BLOG_ARTICLES.filter(
-  (a) => a.id !== FEATURED_ARTICLE.id
-);
+interface BlogArticle {
+  id: string;
+  featured?: boolean;
+  categoryLabel: string;
+  filterKey: Exclude<FilterCategory, 'ALL'>;
+  readTime: string;
+  title: string;
+  excerpt: string;
+  author: string;
+  date: string;
+  image: string;
+  imagePosition?: string;
+  sections: { heading: string; body: string }[];
+}
+
+const FEATURED_ARTICLE: BlogArticle = {
+  id: 'invisible-cost-manual-workflows',
+  featured: true,
+  categoryLabel: 'ENTERPRISE AI STRATEGY',
+  filterKey: 'STRATEGY',
+  readTime: '9 min read',
+  title:
+    'The Invisible Cost of Manual Workflows: How much is a disjointed SaaS stack costing your enterprise?',
+  excerpt:
+    'Most enterprise organizations are leaking capital without realizing it and it never shows up as a single line item on the balance sheet.',
+  author: 'PHOENNIXAI TEAM',
+  date: '3 Sept, 2026',
+  image: '/deebe988389530890b26e194296bfa9a865cec79.png',
+  imagePosition: 'center 76%',
+  sections: [
+    {
+      heading: 'Why SaaS Sprawl Masks True Operational Overhead',
+      body: 'Every disconnected CRM, spreadsheet tracker, billing ledger, and chat channel forces high-value staff to act as human middleware. Across mid-market and enterprise teams, re-keying records, chasing approvals, and reconciling version drift routinely consumes 18% to 30% of weekly operational capacity—yet never appears on a software invoice.',
+    },
+    {
+      heading: 'Quantifying the Hidden Tax',
+      body: 'Start by auditing three metrics across your top five recurring workflows: total human touch-time per transaction, average error-rework rate, and latency between trigger and completion. Multiplying those figures by loaded team cost almost always reveals six-to-seven-figure annual leakage.',
+    },
+    {
+      heading: 'Moving to a Unified, Deterministic Pipeline',
+      body: 'Rather than ripping out core systems, modern AI orchestration layers sit cleanly on top of your existing stack—ingesting events, enforcing deterministic validation rules, and escalating only genuine exceptions to human reviewers.',
+    },
+  ],
+};
+
+const GRID_ARTICLES: BlogArticle[] = [
+  {
+    id: 'building-vs-licensing-white-label-ai',
+    categoryLabel: 'ENTERPRISE AI STRATEGY',
+    filterKey: 'STRATEGY',
+    readTime: '9 min read',
+    title:
+      'Building vs. Licensing: Why Forward-Thinking Agencies Are Moving to White-Label AI Infrastructure',
+    excerpt:
+      'The biggest mistake a growing agency or scaling enterprise can make is falling into the “Build from Scratch”',
+    author: 'PHOENNIXAI TEAM',
+    date: '3 Sept, 2026',
+    image: '/602ec486ec4ca68b87a70af91a0b1fa3f653a4a4.png',
+    sections: [
+      {
+        heading: 'The Build-from-Scratch Trap',
+        body: 'Engineering bespoke authentication, observability, webhook retries, billing hooks, and guardrail layers from scratch burns months of runway before a single customer workflow ever ships. Meanwhile, maintenance overhead compounds with every client deployment.',
+      },
+      {
+        heading: 'The Economics of White-Label Core Infrastructure',
+        body: 'Licensing battle-tested, white-label automation cores lets technical teams preserve 100% brand ownership and source-level customizability while cutting time-to-production from quarters down to weeks.',
+      },
+      {
+        heading: 'Where to Build Custom vs. Where to License',
+        body: 'Reserve custom engineering for domain-specific logic, proprietary datasets, and UX differentiation. License repeatable infrastructure primitives—ingestion pipelines, SLA ticketing cores, and payment/KYC orchestration—so your engineers stay focused on client value.',
+      },
+    ],
+  },
+  {
+    id: '3-step-operations-audit',
+    categoryLabel: 'INDUSTRY TREND AND USE CASE',
+    filterKey: 'USE CASES',
+    readTime: '9 min read',
+    title:
+      "The 3-Step Operations Audit: Mapping Your Team's Internal Bottlenecks Before You Automate",
+    excerpt:
+      "You cannot automate a process that you do not understand. Map it first, here's the framework we use",
+    author: 'PHOENNIXAI TEAM',
+    date: '3 Sept, 2026',
+    image: '/357f32302b6a7244c3eb0dd9704146940e0a1c26.png',
+    sections: [
+      {
+        heading: 'Step 1: Trace Data Flows Across Departments',
+        body: 'Before writing a single prompt or webhook, map how requests move across HR, Finance, Sales, and Support. Mark every handoff where data switches tools, waits in an inbox, or requires manual copy-pasting.',
+      },
+      {
+        heading: 'Step 2: Isolate High-Frequency Blockages',
+        body: 'Rank every bottleneck by volume, error impact, and rule determinism. Automating a brittle, low-volume edge case rarely pays back; automating high-frequency triage, invoicing, or onboarding loops unlocks immediate ROI.',
+      },
+      {
+        heading: 'Step 3: Define Guardrails & Ownership Before Build',
+        body: 'Establish clear failure modes, human-in-the-loop escalation thresholds, and an operational owner for each automated loop. Only once the blueprint is verified should engineering begin.',
+      },
+    ],
+  },
+];
 
 const RESOURCE_GUIDES = [
   {
@@ -84,52 +173,9 @@ export default function BlogPage() {
   const [subscribing, setSubscribing] = useState(false);
   const [subscribeError, setSubscribeError] = useState('');
 
-  // Expanded article reader state (synced with ?article=<slug>)
-  const [activeArticleSlug, setActiveArticleSlug] = useState<string | null>(null);
-  const [activeTocIndex, setActiveTocIndex] = useState<number | null>(null);
+  // Reader modal state
+  const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
   const [activeGuide, setActiveGuide] = useState<(typeof RESOURCE_GUIDES)[number] | null>(null);
-
-  const allArticles = useMemo(
-    () => [featuredArticle, ...gridArticles],
-    [featuredArticle, gridArticles]
-  );
-
-  const activeArticle = useMemo(
-    () => (activeArticleSlug ? allArticles.find((a) => a.id === activeArticleSlug) || null : null),
-    [activeArticleSlug, allArticles]
-  );
-
-  useEffect(() => {
-    const syncFromUrl = () => {
-      const params = new URLSearchParams(window.location.search);
-      setActiveArticleSlug(params.get('article'));
-    };
-    syncFromUrl();
-    window.addEventListener('popstate', syncFromUrl);
-    return () => window.removeEventListener('popstate', syncFromUrl);
-  }, []);
-
-  const openArticle = useCallback((article: BlogArticle) => {
-    setActiveArticleSlug(article.id);
-    setActiveTocIndex(null);
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.set('article', article.id);
-      window.history.pushState({ articleId: article.id }, '', url.toString());
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
-
-  const closeArticle = useCallback(() => {
-    setActiveArticleSlug(null);
-    setActiveTocIndex(null);
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('article');
-      window.history.pushState({}, '', url.pathname + url.search);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
 
   useEffect(() => {
     fetch('/api/public/content?type=posts')
@@ -205,147 +251,33 @@ export default function BlogPage() {
       />
 
       <main>
-        {activeArticle ? (
-          <article className="blog-expanded-section" aria-labelledby="blog-expanded-title">
-            <div className="container">
-              <button
-                type="button"
-                className="blog-back-btn"
-                onClick={closeArticle}
-              >
-                <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
-                <span>ALL ARTICLES</span>
-              </button>
-
-              <header className="blog-expanded-header">
-                <div className="blog-meta-row">
-                  <span className="blog-category-pill">
-                    <span className="dot" />
-                    {activeArticle.categoryLabel}
-                  </span>
-                  <span className="blog-read-time">{activeArticle.readTime}</span>
-                  <span className="blog-meta-sep" aria-hidden="true">•</span>
-                  <span className="blog-read-time">{activeArticle.date}</span>
-                </div>
-
-                <h1 id="blog-expanded-title" className="blog-expanded-title">
-                  {activeArticle.title}
-                </h1>
-
-                <p className="blog-expanded-lead">{activeArticle.excerpt}</p>
-
-                <div className="blog-author-row blog-expanded-author">
-                  <span className="blog-author-badge" aria-hidden="true">
-                    <span className="blog-author-dot" />
-                  </span>
-                  <span>{activeArticle.author}</span>
-                </div>
-              </header>
-
-              <div className="blog-expanded-hero">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeArticle.image}
-                  alt={activeArticle.title}
-                  className="blog-expanded-hero-img"
-                  style={{ objectPosition: activeArticle.imagePosition ?? 'center' }}
-                />
-              </div>
-
-              <hr className="blog-expanded-divider" />
-
-              <div className="blog-expanded-layout">
-                <aside className="blog-toc-sidebar" aria-label="Table of contents">
-                  <div className="blog-toc-label">ON THIS PAGE</div>
-                  <nav className="blog-toc-nav">
-                    {activeArticle.sections.map((sec, idx) => {
-                      const label = sec.heading.trim();
-                      if (!label) return null;
-                      const targetId = `article-sec-${idx}`;
-                      return (
-                        <a
-                          key={`${targetId}-${label}`}
-                          href={`#${targetId}`}
-                          className={`blog-toc-link ${activeTocIndex === idx ? 'active' : ''}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setActiveTocIndex(idx);
-                            document
-                              .getElementById(targetId)
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          }}
-                        >
-                          {label}
-                        </a>
-                      );
-                    })}
-                  </nav>
-                </aside>
-
-                <div className="blog-expanded-prose">
-                  <div className="blog-expanded-sections">
-                    {activeArticle.sections.map((sec, idx) => {
-                      const hasHeading = Boolean(sec.heading.trim());
-                      return (
-                        <section
-                          key={`${sec.heading}-${idx}`}
-                          id={hasHeading ? `article-sec-${idx}` : undefined}
-                          className="blog-expanded-sec"
-                        >
-                          {hasHeading && (
-                            <h2 className="blog-expanded-sec-heading">{sec.heading}</h2>
-                          )}
-                          <SafeRichContent html={sec.body} className="blog-expanded-sec-text" />
-                        </section>
-                      );
-                    })}
-                  </div>
-
-                  <div className="blog-expanded-footer">
-                    <Link href="/solutions-hub" className="blog-expanded-btn-outline">
-                      VISIT SOLUTIONS HUB
-                    </Link>
-                    <button
-                      type="button"
-                      className="blog-expanded-btn-solid"
-                      onClick={() => handleOpenConnect(activeArticle.title)}
-                    >
-                      BOOK A CALL
-                    </button>
-                  </div>
-                </div>
-              </div>
+        {/* SECTION 1: Hero & Featured Article (Attachment 1) */}
+        <section className="blog-hero-section">
+          <div className="container">
+            <div data-aos="fade-up" data-aos-duration="600">
+              <h1 className="blog-hero-title">ENTERPRISE AI, EXAMINED IN PRACTICE</h1>
+              <p className="blog-hero-subtitle">
+                Pragmatic insights on AI architecture, operating costs, and governance. Built for
+                the leaders who design, deploy, and manage the systems.
+              </p>
             </div>
-          </article>
-        ) : (
-          <>
-            {/* SECTION 1: Hero & Featured Article */}
-            <section className="blog-hero-section">
-              <div className="container">
-                <div data-aos="fade-up" data-aos-duration="600">
-                  <h1 className="blog-hero-title">ENTERPRISE AI, EXAMINED IN PRACTICE</h1>
-                  <p className="blog-hero-subtitle">
-                    Pragmatic insights on AI architecture, operating costs, and governance. Built for
-                    the leaders who design, deploy, and manage the systems.
-                  </p>
-                </div>
 
-                {/* Featured Article Card */}
-                <article
-                  className="blog-featured-card"
-                  data-aos="fade-up"
-                  data-aos-duration="700"
-                  data-aos-delay="100"
-                  onClick={() => openArticle(featuredArticle)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openArticle(featuredArticle);
-                    }
-                  }}
-                >
+            {/* Featured Article Card */}
+            <article
+              className="blog-featured-card"
+              data-aos="fade-up"
+              data-aos-duration="700"
+              data-aos-delay="100"
+              onClick={() => setActiveArticle(featuredArticle)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveArticle(featuredArticle);
+                }
+              }}
+            >
               <div className="blog-featured-media">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -422,13 +354,13 @@ export default function BlogPage() {
                     data-aos="fade-up"
                     data-aos-duration="600"
                     data-aos-delay={idx * 90}
-                    onClick={() => openArticle(article)}
+                    onClick={() => setActiveArticle(article)}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        openArticle(article);
+                        setActiveArticle(article);
                       }
                     }}
                   >
@@ -501,15 +433,19 @@ export default function BlogPage() {
                   <span className="dot" />
                   STAY AHEAD
                 </div>
-                <h2 className="partner-cta-title">Get monthly e-articles straight to your inbox</h2>
+                <h2 className="partner-cta-title">Get new articles before anyone else</h2>
                 <p className="partner-cta-subtitle">
-                  One email when we publish. No noise, no spam.
+                  One email when we publish. No noise, no drip campaigns.
                 </p>
 
                 {isSubscribed ? (
-                  <p className="blog-subscribed-msg" role="status" aria-live="polite">
-                    You&rsquo;re Subscribed
-                  </p>
+                  <div className="blog-subscribed-msg">
+                    <Check size={16} />
+                    <span>
+                      You&apos;re subscribed — we&apos;ll send one email when the next article
+                      publishes.
+                    </span>
+                  </div>
                 ) : (
                   <form onSubmit={handleSubscribe} className="blog-subscribe-form">
                     <input
@@ -561,37 +497,100 @@ export default function BlogPage() {
                     <p className="blog-guide-card-desc">{guide.description}</p>
                   </div>
 
-                  {guide.external ? (
-                    <a
-                      href={ACADEMY_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="blog-guide-link underlined"
-                    >
-                      <span>{guide.ctaLabel}</span>
-                      <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="blog-guide-link"
-                      onClick={() => setActiveGuide(guide)}
-                    >
-                      <span>{guide.ctaLabel}</span>
-                      <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={`blog-guide-link ${guide.external ? 'underlined' : ''}`}
+                    onClick={() => {
+                      if (guide.external) {
+                        handleOpenConnect('PhoennixAI Academy');
+                      } else {
+                        setActiveGuide(guide);
+                      }
+                    }}
+                  >
+                    <span>{guide.ctaLabel}</span>
+                    {guide.external ? (
+                      <ExternalLink size={12} strokeWidth={2} />
+                    ) : (
+                      <ArrowRight size={13} strokeWidth={2} />
+                    )}
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         </section>
-          </>
-        )}
       </main>
 
       {/* Footer */}
       <Footer onOpenDemo={() => setVideoModalOpen(true)} />
+
+      {/* Article Reader Modal */}
+      {activeArticle && (
+        <div
+          className="modal-overlay"
+          onClick={() => setActiveArticle(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="blog-reader-title"
+        >
+          <div
+            className="modal-content blog-reader-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="whitelabel-close-btn"
+              onClick={() => setActiveArticle(null)}
+              aria-label="Close article"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="blog-reader-hero">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activeArticle.image}
+                alt={activeArticle.title}
+                className="blog-reader-img"
+                style={{ objectPosition: activeArticle.imagePosition ?? 'center' }}
+              />
+            </div>
+
+            <div className="blog-reader-body">
+              <div className="blog-meta-row">
+                <span className="blog-category-pill">
+                  <span className="dot" />
+                  {activeArticle.categoryLabel}
+                </span>
+                <span className="blog-read-time">{activeArticle.readTime}</span>
+              </div>
+
+              <h2 id="blog-reader-title" className="blog-reader-title">
+                {activeArticle.title}
+              </h2>
+
+              <div className="blog-author-row" style={{ marginBottom: '24px' }}>
+                <span className="blog-author-badge" aria-hidden="true">
+                  <span className="blog-author-dot" />
+                </span>
+                <span>
+                  {activeArticle.author} &nbsp;•&nbsp; {activeArticle.date}
+                </span>
+              </div>
+
+              <div className="blog-reader-sections">
+                {activeArticle.sections.map((sec) => (
+                  <div key={sec.heading}>
+                    <h3 className="blog-reader-sec-heading">{sec.heading}</h3>
+                    <SafeRichContent html={sec.body} className="blog-reader-sec-text" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Practical Guide / Checklist Modal */}
       {activeGuide && (
