@@ -15,7 +15,41 @@ import {
   Globe,
   CornerDownRight,
   SquareCheck,
+  Check,
 } from 'lucide-react';
+
+const APPROACH_PRINCIPLES = [
+  {
+    num: '01',
+    title: 'Aligned to your strategy',
+    description:
+      'The effectiveness of any digital activity should be judged on how well it contributes to your strategic objectives. We take the time to fully understand how your organisation operates and agree a set of measurable targets with you. Key decisions are taken with these in mind and we continuously monitor performance against them.',
+  },
+  {
+    num: '02',
+    title: 'Focused on your users',
+    description:
+      'We use a range of techniques to identify and understand key audience groups and take care to balance their respective requirements. We like to talk to them at the start of a project and involve them in the conversation throughout. The insight we get from users strongly informs everything we do.',
+  },
+  {
+    num: '03',
+    title: 'A partnership based on trust',
+    description:
+      'There is nothing more satisfying than seeing the fruits of the hard work spent on a project a year or two down the line. For that reason, we like building long-term and collaborative partnerships with clients based on trust, goodwill and a personal approach. We\u2019ll always try to speak in plain English when it comes to technical matters.',
+  },
+  {
+    num: '04',
+    title: 'Continuous improvement',
+    description:
+      'We are focused on producing the highest quality work possible. This requires dedication so we partner with clients whose work motivates us to go the extra mile. Some questions can\u2019t be answered until a project has gone live, so we recommend ongoing measurement of user behaviour to facilitate continuous improvement.',
+  },
+  {
+    num: '05',
+    title: 'Efficient project management',
+    description:
+      'By communicating clearly and employing the right tools, we are able to keep project management overheads to a minimum. We like talking to clients directly and share responsibility for delivery, meaning that you\u2019ll be able to speak to the right person every time, and nothing gets lost in translation.',
+  },
+];
 
 interface PartnerModel {
   id: string;
@@ -200,6 +234,14 @@ export default function PartnersPage() {
   const [partnerModalOpen, setPartnerModalOpen] = useState(false);
   const [selectedPathway, setSelectedPathway] = useState<string>('Technology Partner');
 
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [enquiryType, setEnquiryType] = useState('');
+  const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSent, setIsSent] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
   const handleOpenConnect = (topic?: string) => {
     setConnectTopic(topic);
     setConnectModalOpen(true);
@@ -208,6 +250,45 @@ export default function PartnersPage() {
   const handleSelectPathway = (pathwayName: string) => {
     setSelectedPathway(pathwayName);
     setPartnerModalOpen(true);
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError('');
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/public/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'CONTACT',
+          sourcePage: '/partners',
+          fullName,
+          email,
+          enquiryType,
+          message,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not send message. Please try again.');
+        return;
+      }
+      setIsSent(true);
+    } catch {
+      setSubmitError('Network error sending message.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetForm = () => {
+    setFullName('');
+    setEmail('');
+    setEnquiryType('');
+    setMessage('');
+    setIsSent(false);
+    setSubmitError('');
   };
 
   return (
@@ -225,16 +306,15 @@ export default function PartnersPage() {
             <div data-aos="fade-up" data-aos-duration="600">
               <div className="partners-pill-badge">
                 <span className="dot" />
-                ECOSYSTEM INTEGRATION
+                STRATEGIC ALLIANCE
               </div>
 
-              <h1 className="partners-hero-title">PARTNERSHIP</h1>
+              <h1 className="partners-hero-title">PARTNER WITH US</h1>
 
               <p className="partners-hero-subtitle">
-                We partner with leading technical organizations to deploy high-performance AI
-                solutions across enterprise networks. Built on absolute transparency and shared
-                technical standards, we help our strategic network scale complex workflows
-                seamlessly.
+                We partner with leading technical organizations to deploy high-performance AI solutions 
+                across enterprise networks. Built on absolute transparency and shared technical standards, 
+                we help our strategic network scale complex workflows seamlessly.
               </p>
             </div>
 
@@ -286,49 +366,52 @@ export default function PartnersPage() {
             </div>
 
             {/* Current & Future Partners Strip */}
-            <div
-              className="partners-strip-wrapper"
-              data-aos="fade-up"
-              data-aos-duration="600"
-              data-aos-delay="220"
-            >
-              <div className="partners-strip-header">
-                <span className="partners-strip-line left" />
-                <span className="partners-strip-label">CURRENT &amp; FUTURE PARTNERS</span>
-                <span className="partners-strip-line right" />
-              </div>
-
-              <div className="partners-logos-row">
-                <div className="partner-logo-slot">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/1a8cbf2502a4a777bf7407575f27763a47a8789e.png"
-                    alt="NVIDIA"
-                    className="partner-logo-nvidia"
-                  />
-                </div>
-                <div className="partner-logo-slot">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/a3c8f671a9405dad770cdcd00b6fdde7a3a8ef99.png"
-                    alt="AWS"
-                    className="partner-logo-aws"
-                  />
-                </div>
-              </div>
-            </div>
+            
           </div>
         </section>
 
-        {/* SECTION 2: Partnership Models */}
+        {/* SECTION 2: Our Approach (sticky intro + staggered principle cards) */}
+        <section className="partner-approach-section" aria-labelledby="partner-approach-title">
+          <div className="container partner-approach-grid">
+            <div className="partner-approach-intro">
+              <div className="partners-pill-badge">
+                <span className="dot" />
+                CORE PRINCIPLES
+              </div>
+              <h2 id="partner-approach-title" className="partner-approach-title">
+                OUR APPROACH
+              </h2>
+              <p className="partner-approach-desc">
+                Every project is unique but the core principles of our approach are common across
+                everything that we work on.
+              </p>
+            </div>
+
+            <ol className="partner-approach-list">
+              {APPROACH_PRINCIPLES.map((item) => (
+                <li key={item.num} className="partner-approach-item">
+                  <span className="partner-approach-num" aria-hidden="true">
+                    {item.num}
+                  </span>
+                  <article className="partner-approach-card">
+                    <h3 className="partner-approach-card-title">{item.title}</h3>
+                    <p className="partner-approach-card-desc">{item.description}</p>
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* SECTION 3: Partnership Models */}
         <section className="partner-models-section" id="models">
           <div className="container">
             <div data-aos="fade-up" data-aos-duration="600">
               <div className="partners-pill-badge">
                 <span className="dot" />
-                ARCHITECTURAL CONFIGURATIONS
+                COLLABORATION PATHWAYS
               </div>
-              <h2 className="partners-section-title">PARTNERSHIP MODELS</h2>
+              <h2 className="partners-section-title">PARTNERSHIP TRACKS</h2>
             </div>
 
             <div className="partner-models-grid">
@@ -384,10 +467,198 @@ export default function PartnersPage() {
               ))}
             </div>
           </div>
+          <div
+              className="partners-strip-wrapper"
+              data-aos="fade-up"
+              data-aos-duration="600"
+              data-aos-delay="220"
+            >
+              <div className="partners-strip-header">
+                <span className="partners-strip-line left" />
+                <span className="partners-strip-label">CURRENT &amp; FUTURE PARTNERS</span>
+                <span className="partners-strip-line right" />
+              </div>
+
+              <div className="partners-logos-row">
+                <div className="partner-logo-slot">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/1a8cbf2502a4a777bf7407575f27763a47a8789e.png"
+                    alt="NVIDIA"
+                    className="partner-logo-nvidia"
+                  />
+                </div>
+                <div className="partner-logo-slot">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/a3c8f671a9405dad770cdcd00b6fdde7a3a8ef99.png"
+                    alt="AWS"
+                    className="partner-logo-aws"
+                  />
+                </div>
+              </div>
+            </div>
+            
+
+
+        </section>
+
+        {/* SECTION 4: Didn't find what you were looking for? (LET'S TALK) */}
+        <section className="about-contact-section" id="lets-talk">
+          <div className="container">
+            <div className="about-next-grid">
+              {/* Left Column */}
+              <div data-aos="fade-up" data-aos-duration="600">
+                <div className="partners-pill-badge">
+                  <span className="dot" />
+                  LET&apos;S TALK
+                </div>
+
+                <h2 className="about-next-title">
+                  Didn&apos;t find what you were looking for?
+                </h2>
+
+                <p className="about-next-desc">
+                  Tell us what you&apos;re working on, where things feel stuck, or what you&apos;re
+                  hoping to build next. Reach out to our team, and we&apos;ll help you figure out
+                  the best path forward.
+                </p>
+
+                <div className="about-next-divider" />
+
+                <div className="about-olive-eyebrow">PRESS ENQUIRIES</div>
+                <p className="about-press-text">
+                  Media kit and press assets available on request.{' '}
+                  <a href="mailto:info@phoennixai.com" className="about-press-link">
+                    info@phoennixai.com
+                  </a>
+                </p>
+              </div>
+
+              {/* Right Column: Contact Form Card */}
+              <div
+                className="about-form-card"
+                data-aos="fade-up"
+                data-aos-duration="650"
+                data-aos-delay="100"
+              >
+                {isSent ? (
+                  <div className="about-form-success">
+                    <div className="partner-success-circle">
+                      <Check size={28} strokeWidth={2.4} />
+                    </div>
+                    <div className="partner-success-badge">SUCCESS</div>
+                    <h3 className="about-form-success-title">MESSAGE SENT</h3>
+                    <p className="about-form-success-desc">
+                      Thank you for reaching out. Your enquiry has been sent to{' '}
+                      <strong>info@phoennixai.com</strong> and our team will respond within 1
+                      business day.
+                    </p>
+                    <button
+                      type="button"
+                      className="about-send-btn"
+                      onClick={handleResetForm}
+                    >
+                      SEND ANOTHER MESSAGE
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleContactSubmit} className="about-contact-form">
+                    <div className="about-form-row-2">
+                      <div className="about-form-group">
+                        <label htmlFor="partner-full-name" className="about-form-label">
+                          FULL NAME <span className="req-olive">*</span>
+                        </label>
+                        <input
+                          id="partner-full-name"
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Your name"
+                          className="about-input"
+                        />
+                      </div>
+
+                      <div className="about-form-group">
+                        <label htmlFor="partner-email" className="about-form-label">
+                          EMAIL <span className="req-olive">*</span>
+                        </label>
+                        <input
+                          id="partner-email"
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          className="about-input"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="about-form-group">
+                      <label htmlFor="partner-enquiry-type" className="about-form-label">
+                        ENQUIRY TYPE <span className="req-olive">*</span>
+                      </label>
+                      <select
+                        id="partner-enquiry-type"
+                        required
+                        value={enquiryType}
+                        onChange={(e) => setEnquiryType(e.target.value)}
+                        className="about-select"
+                      >
+                        <option value="">Choose a topic...</option>
+                        <option value="Partnership Enquiry">Partnership Enquiry</option>
+                        <option value="AI Automation & Workflows">
+                          AI Automation &amp; Workflows
+                        </option>
+                        <option value="Custom SaaS Product">Custom SaaS Product</option>
+                        <option value="Enterprise Strategy Audit">
+                          Enterprise Strategy Audit
+                        </option>
+                        <option value="Press & Media">Press &amp; Media</option>
+                        <option value="General Enquiry">General Enquiry</option>
+                      </select>
+                    </div>
+
+                    <div className="about-form-group">
+                      <label htmlFor="partner-message" className="about-form-label">
+                        MESSAGE <span className="req-olive">*</span>
+                      </label>
+                      <textarea
+                        id="partner-message"
+                        required
+                        rows={5}
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        placeholder="How can we help?"
+                        className="about-textarea"
+                      />
+                    </div>
+
+                    {submitError && (
+                      <p style={{ color: '#9b1c1c', fontSize: '0.86rem', margin: '0 0 10px 0' }}>
+                        {submitError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="about-send-btn"
+                      style={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}
+                    >
+                      {isSubmitting ? 'SUBMITTING...' : 'SUBMIT'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* SECTION 3: Partnership Benefits */}
-        <section className="partner-benefits-section" id="benefits">
+        {/* <section className="partner-benefits-section" id="benefits">
           <div className="container">
             <div data-aos="fade-up" data-aos-duration="600">
               <div className="partners-pill-badge">
@@ -418,10 +689,10 @@ export default function PartnersPage() {
               </div>
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* SECTION 4: Baseline Expectations */}
-        <section className="partner-expectations-section" id="expectations">
+        {/* <section className="partner-expectations-section" id="expectations">
           <div className="container">
             <div data-aos="fade-up" data-aos-duration="600">
               <div className="partners-pill-badge">
@@ -446,10 +717,10 @@ export default function PartnersPage() {
               ))}
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* SECTION 5: Collaboration Pathway (Execution Sequence) */}
-        <section className="partner-pathway-section" id="pathway">
+        {/* <section className="partner-pathway-section" id="pathway">
           <div className="container">
             <div data-aos="fade-up" data-aos-duration="600">
               <div className="partners-pill-badge">
@@ -457,10 +728,10 @@ export default function PartnersPage() {
                 EXECUTION SEQUENCE
               </div>
               <h2 className="partners-section-title">COLLABORATION PATHWAY</h2>
-            </div>
+            </div> */}
 
             {/* Desktop Pixel-Perfect Wave Diagram */}
-            <div
+            {/* <div
               className="pathway-canvas-desktop"
               data-aos="fade-up"
               data-aos-duration="750"
@@ -492,10 +763,10 @@ export default function PartnersPage() {
                       floodOpacity="0.14"
                     />
                   </filter>
-                </defs>
+                </defs> */}
 
                 {/* Faded Large Step Numbers (01, 02, 03, 04) */}
-                <text x="80" y="490" className="pathway-step-watermark">
+                {/* <text x="80" y="490" className="pathway-step-watermark">
                   01
                 </text>
                 <text x="330" y="256" className="pathway-step-watermark">
@@ -506,11 +777,11 @@ export default function PartnersPage() {
                 </text>
                 <text x="945" y="232" className="pathway-step-watermark">
                   04
-                </text>
+                </text> */}
 
                 {/* Vertical Dashed Connector Lines */}
                 {/* Node 01 (66, 488) -> Up to Card 1 bottom (y=218) */}
-                <line
+                {/* <line
                   x1="66"
                   y1="222"
                   x2="66"
@@ -519,9 +790,9 @@ export default function PartnersPage() {
                   strokeWidth="1.25"
                   strokeDasharray="6 7"
                   strokeLinecap="round"
-                />
+                /> */}
                 {/* Node 02 (338, 266) -> Down to Card 2 top (y=528) */}
-                <line
+                {/* <line
                   x1="338"
                   y1="280"
                   x2="338"
@@ -530,9 +801,9 @@ export default function PartnersPage() {
                   strokeWidth="1.25"
                   strokeDasharray="6 7"
                   strokeLinecap="round"
-                />
+                /> */}
                 {/* Node 03 (642, 418) -> Up to Card 3 bottom (y=152) */}
-                <line
+                {/* <line
                   x1="642"
                   y1="158"
                   x2="642"
@@ -541,9 +812,9 @@ export default function PartnersPage() {
                   strokeWidth="1.25"
                   strokeDasharray="6 7"
                   strokeLinecap="round"
-                />
+                /> */}
                 {/* Node 04 (954, 242) -> Down to Card 4 top (y=502) */}
-                <line
+                {/* <line
                   x1="954"
                   y1="256"
                   x2="954"
@@ -552,65 +823,49 @@ export default function PartnersPage() {
                   strokeWidth="1.25"
                   strokeDasharray="6 7"
                   strokeLinecap="round"
-                />
+                /> */}
 
                 {/* Smooth Tubular Wave Curve - Outer Metallic Slate Body */}
-                <path
+                {/* <path
                   d="M 66 488 C 122 356, 224 266, 338 266 C 450 266, 514 418, 642 418 C 770 418, 846 242, 954 242 C 1038 242, 1084 316, 1126 356"
                   stroke="#5b6d75"
                   strokeWidth="6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   filter="url(#pathwayWaveShadow)"
-                />
+                /> */}
                 {/* Smooth Tubular Wave Curve - Inner Highlight Ridge */}
-                <path
+                {/* <path
                   d="M 66 488 C 122 356, 224 266, 338 266 C 450 266, 514 418, 642 418 C 770 418, 846 242, 954 242 C 1038 242, 1084 316, 1126 356"
                   stroke="#cfd7db"
                   strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                />
+                /> */}
 
                 {/* 4 Olive Nodes */}
-                <circle cx="66" cy="488" r="9.5" fill="#aba944" filter="url(#pathwayDotShadow)" />
+                {/* <circle cx="66" cy="488" r="9.5" fill="#aba944" filter="url(#pathwayDotShadow)" />
                 <circle cx="338" cy="266" r="9.5" fill="#aba944" filter="url(#pathwayDotShadow)" />
                 <circle cx="642" cy="418" r="9.5" fill="#aba944" filter="url(#pathwayDotShadow)" />
                 <circle cx="954" cy="242" r="9.5" fill="#aba944" filter="url(#pathwayDotShadow)" />
-              </svg>
+              </svg> */}
 
               {/* 4 Precisely Positioned Step Cards */}
-              {COLLABORATION_STEPS.map((step) => (
+              {/* {COLLABORATION_STEPS.map((step) => (
                 <div key={step.num} className={`pathway-step-card ${step.cardClass}`}>
                   <h3 className="pathway-card-title">{step.title}</h3>
                   <p className="pathway-card-desc">{step.description}</p>
                 </div>
-              ))}
-            </div>
+              ))} */}
+            {/* </div> */}
 
             {/* Mobile / Tablet Responsive Timeline Fallback */}
-            <div className="pathway-timeline-mobile">
-              {COLLABORATION_STEPS.map((step, idx) => (
-                <div key={step.num} className="pathway-mobile-item">
-                  <div className="pathway-mobile-rail">
-                    <span className="pathway-mobile-dot" />
-                    {idx < COLLABORATION_STEPS.length - 1 && (
-                      <span className="pathway-mobile-line" />
-                    )}
-                  </div>
-                  <div className="pathway-mobile-card">
-                    <span className="pathway-mobile-num">{step.num}</span>
-                    <h3 className="pathway-card-title">{step.title}</h3>
-                    <p className="pathway-card-desc">{step.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+           
+          {/* </div> */}
+        {/* </section> */}
 
         {/* SECTION 6: Ready To Grow Together? CTA Banner */}
-        <section className="partner-cta-section">
+        {/* <section className="partner-cta-section">
           <div className="container">
             <div
               className="partner-cta-card"
@@ -630,6 +885,29 @@ export default function PartnersPage() {
                   onClick={() => handleSelectPathway('Technology Partner')}
                 >
                   Apply to Partner
+                </button>
+              </div>
+            </div>
+          </div>
+        </section> */}
+
+        <section className="site-cta-banner-section">
+          <div className="container">
+            <div className="partner-cta-card" data-aos="fade-up" data-aos-duration="700">
+              <div className="partner-cta-content">
+                <h2 className="partner-cta-title">Ready To Grow Together?</h2>
+                <p className="partner-cta-subtitle">
+                  Where needed, we collaborate with PhoennixAI Academy and associates to provide 
+                  apprenticeship and training programmes so your teams and future talent can operate 
+                  and extend the systems we deliver.
+
+                </p>
+                <button
+                  type="button"
+                  className="partner-cta-btn"
+                  onClick={() => handleOpenConnect('Case Studies: Book Session')}
+                >
+                 Apply
                 </button>
               </div>
             </div>

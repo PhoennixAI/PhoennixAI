@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Check, Star, Eye } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Plus, Pencil, Trash2, Check, Star, Eye, Upload } from 'lucide-react';
 import AdminDialog from './AdminDialog';
 import ConfirmDialog from './ConfirmDialog';
 import RichTextEditor from './RichTextEditor';
 import TablePagination from './TablePagination';
 import SafeRichContent from '@/components/SafeRichContent';
 import { useAdminToast } from './AdminToastProvider';
-import { stripHtmlToText } from '@/lib/sanitize-html';
+import { stripHtmlToText, truncateText } from '@/lib/sanitize-html';
 import { trackAdminView } from '@/lib/audit-client';
 
 interface BlogSection {
@@ -38,6 +38,8 @@ const IMAGE_PRESETS = [
   { label: 'Building vs Licensing Split', value: '/602ec486ec4ca68b87a70af91a0b1fa3f653a4a4.png' },
   { label: '3-Step Operations Audit Diagram', value: '/357f32302b6a7244c3eb0dd9704146940e0a1c26.png' },
   { label: 'Engineering Team Photo', value: '/4aab6c8d58067ba737eb712f3c3b937608b12580.jpg' },
+  { label: 'New Client Onboarding Diagram', value: '/assets/722c744467e377fa9ec67c784416c07c8ba18336%20(1).png' },
+  { label: 'Automated Input/Process/Output Diagram', value: '/assets/10f237de96a6524db2b7c795ca43ce0992bc32a5%20(1).png' },
 ];
 
 export default function BlogTab({
@@ -76,6 +78,49 @@ export default function BlogTab({
   const [sections, setSections] = useState<BlogSection[]>([{ heading: '', body: '' }]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  const uploadBlogImage = useCallback(
+    async (file: File): Promise<string | null> => {
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch('/api/admin/posts/upload', {
+          method: 'POST',
+          body: fd,
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg = data?.error || `Image upload failed (HTTP ${res.status}).`;
+          setError(msg);
+          toast.error(msg);
+          return null;
+        }
+        return typeof data?.url === 'string' ? data.url : null;
+      } catch {
+        toast.error('Network error uploading image.');
+        return null;
+      }
+    },
+    [toast]
+  );
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const url = await uploadBlogImage(file);
+      if (url) {
+        setFeaturedImage(url);
+        toast.success('Cover image uploaded.');
+      }
+    } finally {
+      setUploadingCover(false);
+      if (coverInputRef.current) coverInputRef.current.value = '';
+    }
+  };
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -144,10 +189,10 @@ export default function BlogTab({
     setError('');
 
     const hasEmptySection = sections.some(
-      (sec) => !sec.heading.trim() || stripHtmlToText(sec.body).length < 5
+      (sec) => stripHtmlToText(sec.body).length < 5 && !/<(img|table)\b/i.test(sec.body)
     );
     if (hasEmptySection) {
-      setError('Each article section requires a heading and at least 5 characters of body copy.');
+      setError('Each article section requires body content (text, image, or table).');
       return;
     }
 
@@ -254,12 +299,17 @@ export default function BlogTab({
             ) : (
               pagedItems.map((post) => (
                 <tr key={post.id}>
-                  <th scope="row" style={{ fontFamily: 'var(--font-serif)', fontSize: '0.94rem' }}>
-                    {post.title}
+                  <th
+                    scope="row"
+                    title={post.title}
+                    style={{ fontFamily: 'var(--font-serif)', fontSize: '0.94rem', maxWidth: '280px' }}
+                  >
+                    {truncateText(post.title, 56)}
                   </th>
                   <td data-label="Category">
                     <span className="admin-badge badge-olive">{post.filterKey}</span>
                     <div
+                      title={post.categoryLabel}
                       style={{
                         fontFamily: "'Fira Code', var(--font-mono)",
                         fontSize: '0.68rem',
@@ -267,7 +317,7 @@ export default function BlogTab({
                         marginTop: '4px',
                       }}
                     >
-                      {post.categoryLabel}
+                      {truncateText(post.categoryLabel, 34)}
                     </div>
                   </td>
                   <td data-label="Date / Read Time">
@@ -459,16 +509,18 @@ export default function BlogTab({
                     borderBottom: '1px solid var(--border-subtle)',
                   }}
                 >
-                  <h3
-                    style={{
-                      fontFamily: 'var(--font-agdasima)',
-                      fontSize: '1.25rem',
-                      fontWeight: 700,
-                      marginBottom: '6px',
-                    }}
-                  >
-                    {sec.heading}
-                  </h3>
+                  {sec.heading && (
+                    <h3
+                      style={{
+                        fontFamily: 'var(--font-agdasima)',
+                        fontSize: '1.25rem',
+                        fontWeight: 700,
+                        marginBottom: '6px',
+                      }}
+                    >
+                      {sec.heading}
+                    </h3>
+                  )}
                   <SafeRichContent html={sec.body} />
                 </div>
               ));
@@ -636,13 +688,32 @@ export default function BlogTab({
               <label htmlFor="blog-img" className="admin-label">
                 COVER IMAGE PATH
               </label>
-              <input
-                id="blog-img"
-                list="blog-image-presets"
-                value={featuredImage}
-                onChange={(e) => setFeaturedImage(e.target.value)}
-                className="admin-input"
-              />
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  id="blog-img"
+                  list="blog-image-presets"
+                  value={featuredImage}
+                  onChange={(e) => setFeaturedImage(e.target.value)}
+                  className="admin-input"
+                  style={{ flex: 1 }}
+                />
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleCoverUpload}
+                  style={{ display: 'none' }}
+                />
+                <button
+                  type="button"
+                  className="admin-btn-secondary"
+                  disabled={uploadingCover}
+                  onClick={() => coverInputRef.current?.click()}
+                  style={{ whiteSpace: 'nowrap' }}
+                >
+                  <Upload size={13} /> {uploadingCover ? 'Uploading...' : 'Upload'}
+                </button>
+              </div>
               <datalist id="blog-image-presets">
                 {IMAGE_PRESETS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -694,8 +765,7 @@ export default function BlogTab({
               >
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <input
-                    required
-                    placeholder={`Section ${idx + 1} Heading`}
+                    placeholder={`Section ${idx + 1} Heading (optional for intro copy)`}
                     value={sec.heading}
                     onChange={(e) =>
                       setSections((prev) =>
@@ -720,8 +790,11 @@ export default function BlogTab({
                   id={`blog-sec-body-${idx}`}
                   label={`Section ${idx + 1} Body`}
                   value={sec.body}
-                  placeholder="Write formatted article section copy..."
-                  minHeight="130px"
+                  placeholder="Write formatted article copy, or insert images and tables..."
+                  minHeight="160px"
+                  enableMediaTools
+                  allowHtmlSource
+                  onUploadImage={uploadBlogImage}
                   onChange={(html) =>
                     setSections((prev) =>
                       prev.map((item, i) => (i === idx ? { ...item, body: html } : item))

@@ -16,6 +16,20 @@ const ALLOWED_TAGS = new Set([
   'a',
   'code',
   'pre',
+  'hr',
+  'figure',
+  'figcaption',
+  'img',
+  'table',
+  'caption',
+  'colgroup',
+  'col',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'th',
+  'td',
 ]);
 
 const STRIP_WITH_CONTENT_TAGS = new Set([
@@ -38,7 +52,7 @@ const BLOCK_MAP: Record<string, string> = {
   h6: 'h4',
 };
 
-const VOID_TAGS = new Set(['br']);
+const VOID_TAGS = new Set(['br', 'hr', 'img', 'col']);
 
 export function escapeHtmlText(text: string): string {
   return text
@@ -50,7 +64,7 @@ export function escapeHtmlText(text: string): string {
 }
 
 export function looksLikeHtml(value: string): boolean {
-  return /<(p|br|b|strong|i|em|u|s|ul|ol|li|blockquote|h[1-6]|div|a|code|pre)\b[^>]*>/i.test(
+  return /<(p|br|b|strong|i|em|u|s|ul|ol|li|blockquote|h[1-6]|div|a|code|pre|hr|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td)\b[^>]*>/i.test(
     value
   );
 }
@@ -113,13 +127,30 @@ export function sanitizeRichHtml(raw: string): string {
     const isSelfClosing = fullTag.endsWith('/>');
     const rawName = match[1].toLowerCase();
     const mappedName = BLOCK_MAP[rawName] ?? rawName;
+    const attrRaw = match[2] || '';
 
     if (!ALLOWED_TAGS.has(mappedName)) {
       continue;
     }
 
     if (VOID_TAGS.has(mappedName)) {
-      if (!isClosing) out += `<${mappedName}>`;
+      if (isClosing) continue;
+      if (mappedName === 'img') {
+        const rawSrc = readAttrValue(attrRaw, 'src');
+        const safeSrc = rawSrc ? sanitizeImageSrc(decodeBasicEntities(rawSrc)) : null;
+        if (!safeSrc) continue;
+        const alt = decodeBasicEntities(readAttrValue(attrRaw, 'alt') || '');
+        const width = readAttrValue(attrRaw, 'width');
+        const height = readAttrValue(attrRaw, 'height');
+        let imgAttrs = ` src="${escapeHtmlText(safeSrc)}" alt="${escapeHtmlText(alt)}"`;
+        const safeW = width ? sanitizeSafeDimension(width) : null;
+        const safeH = height ? sanitizeSafeDimension(height) : null;
+        if (safeW) imgAttrs += ` width="${safeW}"`;
+        if (safeH) imgAttrs += ` height="${safeH}"`;
+        out += `<img${imgAttrs} />`;
+        continue;
+      }
+      out += `<${mappedName}>`;
       continue;
     }
 
@@ -134,15 +165,36 @@ export function sanitizeRichHtml(raw: string): string {
     }
 
     let attrOut = '';
-    if (mappedName === 'a' && match[2]) {
-      const hrefMatch = match[2].match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-      const rawHref = hrefMatch ? hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? '' : '';
-      const safeHref = sanitizeHref(decodeBasicEntities(rawHref));
+    if (mappedName === 'a' && attrRaw) {
+      const rawHref = readAttrValue(attrRaw, 'href');
+      const safeHref = rawHref ? sanitizeHref(decodeBasicEntities(rawHref)) : null;
       if (safeHref) {
         const isExternal = safeHref.startsWith('http://') || safeHref.startsWith('https://');
         attrOut = isExternal
           ? ` href="${escapeHtmlText(safeHref)}" target="_blank" rel="noopener noreferrer"`
           : ` href="${escapeHtmlText(safeHref)}"`;
+      }
+    }
+
+    if (
+      attrRaw &&
+      (mappedName === 'table' ||
+        mappedName === 'thead' ||
+        mappedName === 'tbody' ||
+        mappedName === 'tfoot' ||
+        mappedName === 'tr' ||
+        mappedName === 'th' ||
+        mappedName === 'td')
+    ) {
+      const alignVal = readAttrValue(attrRaw, 'align')?.trim().toLowerCase();
+      if (alignVal && /^(left|center|right|justify)$/.test(alignVal)) {
+        attrOut += ` align="${alignVal}"`;
+      }
+      for (const spanAttr of ['colspan', 'rowspan'] as const) {
+        const spanVal = readAttrValue(attrRaw, spanAttr)?.trim();
+        if (spanVal && /^\d{1,2}$/.test(spanVal)) {
+          attrOut += ` ${spanAttr}="${spanVal}"`;
+        }
       }
     }
 
@@ -173,6 +225,13 @@ function decodeBasicEntities(value: string): string {
     .replace(/&quot;|&#34;/gi, '"')
     .replace(/&#39;|&#x27;/gi, "'")
     .replace(/&amp;/gi, '&');
+}
+
+/** Truncates plain text cleanly to `maxChars` with an ellipsis when exceeded. */
+export function truncateText(value: string | null | undefined, maxChars = 56): string {
+  const clean = (value ?? '').trim();
+  if (!clean || clean.length <= maxChars) return clean;
+  return `${clean.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`;
 }
 
 /** Strips HTML tags cleanly into plain text for search, validation, and card summaries. */
@@ -245,7 +304,7 @@ const EMAIL_ALLOWED_TAGS = new Set([
   'td',
 ]);
 
-export const DOCUMENT_HTML_ALLOWED_TAGS = EMAIL_ALLOWED_TAGS;
+export const DOCUMENT_HTML_ALLOWED_TAGS = new Set([...EMAIL_ALLOWED_TAGS, 'iframe']);
 
 const EMAIL_STRIP_WITH_CONTENT_TAGS = new Set([
   'script',
@@ -269,7 +328,19 @@ const EMAIL_STRIP_WITH_CONTENT_TAGS = new Set([
   'base',
 ]);
 
+const DOCUMENT_STRIP_WITH_CONTENT_TAGS = new Set(
+  Array.from(EMAIL_STRIP_WITH_CONTENT_TAGS).filter((tag) => tag !== 'iframe')
+);
+
 const EMAIL_VOID_TAGS = new Set(['br', 'hr', 'img', 'col']);
+
+const IFRAME_REFERRER_POLICIES = new Set([
+  'no-referrer',
+  'no-referrer-when-downgrade',
+  'origin',
+  'strict-origin',
+  'strict-origin-when-cross-origin',
+]);
 
 const EMAIL_SAFE_STYLE_PROPS = new Set([
   'color',
@@ -308,6 +379,9 @@ const EMAIL_SAFE_STYLE_PROPS = new Set([
   'min-width',
   'max-width',
   'height',
+  'min-height',
+  'max-height',
+  'aspect-ratio',
   'display',
   'gap',
   'flex-direction',
@@ -328,17 +402,26 @@ export function looksLikeEmailHtml(value: string): boolean {
   );
 }
 
+export function looksLikeDocumentHtml(value: string): boolean {
+  return /(?:<!doctype\b|<\/?(p|br|b|strong|i|em|u|s|span|div|section|article|main|aside|header|footer|center|hr|h[1-6]|ul|ol|li|dl|dt|dd|blockquote|small|mark|sub|sup|figure|figcaption|abbr|time|address|a|code|pre|img|iframe|table|caption|colgroup|col|thead|tbody|tfoot|tr|th|td|html|body)\b[^>]*>)/i.test(
+    value
+  );
+}
+
 /**
  * Unwraps HTML code that was pasted from a syntax-highlighted code block or entity-escaped
  * wrapper (e.g. `<span>&lt;<span>h1</span>&gt;</span>Title...`) when no real structural
  * HTML tags exist in the input.
  */
-function unwrapEscapedHtmlIfNeeded(raw: string): string {
+function unwrapEscapedHtmlIfNeeded(raw: string, allowIframe = false): string {
   if (!raw.includes('&lt;')) return raw;
-  const hasStructuralTags =
-    /<(h[1-6]|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|section|article|blockquote|hr|strong|em|b|i|img)\b[^>]*>|<a\s[^>]*href=/i.test(
-      raw
-    );
+  const hasStructuralTags = allowIframe
+    ? /<(h[1-6]|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|section|article|blockquote|hr|strong|em|b|i|img|iframe)\b[^>]*>|<a\s[^>]*href=/i.test(
+        raw
+      )
+    : /<(h[1-6]|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|section|article|blockquote|hr|strong|em|b|i|img)\b[^>]*>|<a\s[^>]*href=/i.test(
+        raw
+      );
   if (hasStructuralTags) return raw;
 
   const flattened = raw
@@ -346,22 +429,48 @@ function unwrapEscapedHtmlIfNeeded(raw: string): string {
     .replace(/<\/(p|div)>/gi, '\n')
     .replace(/<\/?(span|p|div|pre|code)\b[^>]*>/gi, '');
   const decoded = decodeBasicEntities(flattened).trim();
-  return looksLikeEmailHtml(decoded) ? decoded : raw;
+  const isHtml = allowIframe ? looksLikeDocumentHtml(decoded) : looksLikeEmailHtml(decoded);
+  return isHtml ? decoded : raw;
 }
 
 function readAttrValue(attrStr: string, attrName: string): string | null {
-  const re = new RegExp(`\\b${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i');
+  const re = new RegExp(
+    `(?:^|[\\s"'/])${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|“([^”]*)”|‘([^’]*)’|([^\\s>]+))`,
+    'i'
+  );
   const m = attrStr.match(re);
-  return m ? m[1] ?? m[2] ?? m[3] ?? '' : null;
+  return m ? m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5] ?? '' : null;
 }
 
 function sanitizeImageSrc(rawSrc: string): string | null {
-  const cleaned = rawSrc.replace(/[\u0000-\u0020\u007f]/g, '').trim();
+  const cleaned = rawSrc.replace(/[\u0000-\u001f\u007f]/g, '').trim();
   if (!cleaned) return null;
-  if (cleaned.startsWith('/')) return cleaned;
+  if (cleaned.startsWith('/')) return cleaned.replace(/ /g, '%20');
   try {
     const url = new URL(cleaned);
     if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return url.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function sanitizeIframeSrc(rawSrc: string): string | null {
+  let cleaned = rawSrc
+    .replace(/[\u0000-\u0020\u007f]/g, '')
+    .trim()
+    .replace(/^[“”‘’]+|[“”‘’]+$/g, '')
+    .trim();
+  if (!cleaned) return null;
+  if (cleaned.startsWith('/') && !cleaned.startsWith('//')) return cleaned;
+  if (cleaned.startsWith('//')) {
+    cleaned = `https:${cleaned}`;
+  }
+  try {
+    const url = new URL(cleaned);
+    if (url.protocol === 'https:') {
       return url.toString();
     }
   } catch {
@@ -395,24 +504,24 @@ function sanitizeSafeEmailStyle(rawStyle: string): string {
   return kept.join(';');
 }
 
-/**
- * Sanitizes arbitrary HTML or plain text pasted/composed for email campaigns.
- * Preserves structured HTML formatting and safe email CSS while stripping active scripts,
- * event handlers, unsafe URLs, and dangerous elements.
- */
-export function sanitizeEmailHtml(raw: string): string {
-  const input = unwrapEscapedHtmlIfNeeded((raw ?? '').trim());
+function sanitizeMarkupHtml(raw: string, options: { allowIframe: boolean }): string {
+  const { allowIframe } = options;
+  const input = unwrapEscapedHtmlIfNeeded((raw ?? '').trim(), allowIframe);
   if (!input) return '';
 
-  if (!looksLikeEmailHtml(input)) {
+  const isHtmlLike = allowIframe ? looksLikeDocumentHtml(input) : looksLikeEmailHtml(input);
+  if (!isHtmlLike) {
     return input
       .split(/\n{2,}/)
       .map((para) => `<p>${escapeHtmlText(para).replace(/\n/g, '<br>')}</p>`)
       .join('');
   }
 
+  const stripTags = allowIframe ? DOCUMENT_STRIP_WITH_CONTENT_TAGS : EMAIL_STRIP_WITH_CONTENT_TAGS;
+  const allowedTags = allowIframe ? DOCUMENT_HTML_ALLOWED_TAGS : EMAIL_ALLOWED_TAGS;
+
   let working = input.replace(/<!--[\s\S]*?-->/g, '').replace(/<!DOCTYPE[^>]*>/gi, '');
-  for (const dangerous of EMAIL_STRIP_WITH_CONTENT_TAGS) {
+  for (const dangerous of stripTags) {
     const blockRe = new RegExp(`<${dangerous}\\b[^>]*>[\\s\\S]*?<\\/${dangerous}>`, 'gi');
     const singleRe = new RegExp(`<${dangerous}\\b[^>]*\\/?>`, 'gi');
     working = working.replace(blockRe, '').replace(singleRe, '');
@@ -436,7 +545,7 @@ export function sanitizeEmailHtml(raw: string): string {
     const tagName = match[1].toLowerCase();
     const attrRaw = match[2] || '';
 
-    if (!EMAIL_ALLOWED_TAGS.has(tagName)) {
+    if (!allowedTags.has(tagName)) {
       continue;
     }
 
@@ -477,6 +586,49 @@ export function sanitizeEmailHtml(raw: string): string {
     }
 
     let attrOut = '';
+    if (tagName === 'iframe') {
+      const rawSrc = readAttrValue(attrRaw, 'src');
+      const safeSrc = rawSrc ? sanitizeIframeSrc(decodeBasicEntities(rawSrc)) : null;
+      if (!safeSrc) {
+        continue;
+      }
+      attrOut += ` src="${escapeHtmlText(safeSrc)}"`;
+
+      const rawTitle = readAttrValue(attrRaw, 'title');
+      if (rawTitle !== null) {
+        const decodedTitle = decodeBasicEntities(rawTitle).trim();
+        if (decodedTitle) {
+          attrOut += ` title="${escapeHtmlText(decodedTitle)}"`;
+        }
+      }
+
+      for (const dimAttr of ['width', 'height'] as const) {
+        const val = readAttrValue(attrRaw, dimAttr);
+        const safeDim = val ? sanitizeSafeDimension(val) : null;
+        if (safeDim) attrOut += ` ${dimAttr}="${safeDim}"`;
+      }
+
+      const rawFrameborder = readAttrValue(attrRaw, 'frameborder')?.trim();
+      if (rawFrameborder === '0' || rawFrameborder === '1') {
+        attrOut += ` frameborder="${rawFrameborder}"`;
+      }
+
+      if (/\ballowfullscreen\b/i.test(attrRaw)) {
+        attrOut += ' allowfullscreen';
+      }
+
+      const rawLoading = readAttrValue(attrRaw, 'loading')?.trim().toLowerCase();
+      const loading = rawLoading === 'eager' ? 'eager' : 'lazy';
+      attrOut += ` loading="${loading}"`;
+
+      const rawRefPolicy = readAttrValue(attrRaw, 'referrerpolicy')?.trim().toLowerCase();
+      const refPolicy =
+        rawRefPolicy && IFRAME_REFERRER_POLICIES.has(rawRefPolicy)
+          ? rawRefPolicy
+          : 'no-referrer-when-downgrade';
+      attrOut += ` referrerpolicy="${refPolicy}"`;
+    }
+
     if (attrRaw) {
       if (tagName === 'a') {
         const rawHref = readAttrValue(attrRaw, 'href');
@@ -552,7 +704,20 @@ export function sanitizeEmailHtml(raw: string): string {
   return out.trim();
 }
 
+/**
+ * Sanitizes arbitrary HTML or plain text pasted/composed for email campaigns.
+ * Preserves structured HTML formatting and safe email CSS while stripping active scripts,
+ * event handlers, unsafe URLs, and dangerous elements.
+ */
+export function sanitizeEmailHtml(raw: string): string {
+  return sanitizeMarkupHtml(raw, { allowIframe: false });
+}
+
+/**
+ * Sanitizes rich document HTML (e.g. legal/security pages), allowing safe HTTPS iframes
+ * in addition to structured HTML formatting and safe inline styles.
+ */
 export function sanitizeDocumentHtml(raw: string): string {
-  return sanitizeEmailHtml(raw);
+  return sanitizeMarkupHtml(raw, { allowIframe: true });
 }
 

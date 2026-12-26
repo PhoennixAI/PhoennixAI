@@ -57,15 +57,18 @@ export default function ErrorPageView({
 
       <div className="err-inner">
         <header className="err-header">
-          <Link href="/" className="err-brand-link" aria-label="PhoennixAI Home">
+          <Link href="/" className="nav-logo-link err-brand-link" aria-label="PhoennixAI Home">
             <Image
-              src="/logo.png"
-              alt="PhoennixAI"
-              width={160}
-              height={58}
+              src="/logo-mark.png"
+              alt=""
+              width={42}
+              height={42}
               priority
-              style={{ objectFit: 'contain', height: '42px', width: 'auto' }}
+              className="nav-logo-mark"
             />
+            <span className="nav-brand-wordmark">
+              Phoenn<span className="nav-brand-accent">ix</span>AI
+            </span>
           </Link>
         </header>
 

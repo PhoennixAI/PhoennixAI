@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ConnectModal from '@/components/ConnectModal';
@@ -9,29 +8,17 @@ import VideoModal from '@/components/VideoModal';
 import SafeRichContent from '@/components/SafeRichContent';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/site-settings';
 import {
-  LEGAL_ROUTE_MAP,
   type LegalDocumentItem,
   type LegalSlug,
 } from '@/data/legalDocuments';
 import { ShieldCheck, Calendar, Tag } from 'lucide-react';
 
-const POLICY_NAV: { slug: LegalSlug; label: string }[] = [
-  { slug: 'terms-and-conditions', label: 'Terms & Conditions' },
-  { slug: 'privacy-policy', label: 'Privacy Policy' },
-  { slug: 'cookie-policy', label: 'Cookie Policy' },
-  { slug: 'product-security', label: 'Product Security' },
-];
-
 export default function LegalDocumentView({
   document,
-  publishedSlugs,
 }: {
   document: LegalDocumentItem;
   publishedSlugs?: LegalSlug[];
 }) {
-  const visiblePolicies = publishedSlugs
-    ? POLICY_NAV.filter((item) => publishedSlugs.includes(item.slug))
-    : POLICY_NAV;
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [connectTopic, setConnectTopic] = useState<string | undefined>(undefined);
@@ -95,24 +82,6 @@ export default function LegalDocumentView({
             </div>
           </div>
         </section>
-
-        <nav className="solutions-subnav" aria-label="Legal and Security Documents">
-          <div className="container">
-            <div className="solutions-subnav-links">
-              {visiblePolicies.map((item) => (
-                <Link
-                  key={item.slug}
-                  href={LEGAL_ROUTE_MAP[item.slug]}
-                  className={`solutions-subnav-link ${
-                    document.slug === item.slug ? 'active' : ''
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </nav>
 
         <section className="legal-content-section">
           <div className="container">

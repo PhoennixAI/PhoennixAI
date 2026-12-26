@@ -67,19 +67,19 @@ export default function WhiteLabelMarketplacePage() {
       <Navbar
         onOpenConnect={handleOpenConnect}
         onOpenDemo={() => setVideoModalOpen(true)}
+       
       />
-
+ 
       <main style={{ flex: 1 }}>
+       
         <SolutionsSubnav
-          title="03 / WHITE-LABEL MARKETPLACE"
+          subnavFirst
+          title="WHITE-LABEL MARKETPLACE"
           subtitle="Production-hardened SaaS and AI automation cores ready for rapid white-label licensing, source customization, and client rollout."
         />
-
         <section className="solutions-marketplace-section" id="white-label-marketplace">
           <div className="container">
-            <div className="solutions-section-eyebrow" data-aos="fade-up">
-              WHITE-LABEL MARKETPLACE
-            </div>
+           
 
             <div className="solutions-marketplace-grid">
               {templates.map((tpl, idx) => (
@@ -110,7 +110,7 @@ export default function WhiteLabelMarketplacePage() {
                     className="solutions-tpl-btn"
                     onClick={() => setSelectedTemplate(tpl.modalTitle)}
                   >
-                    REQUEST WHITE-LABEL INFO
+                    FOR MORE INFO
                   </button>
                 </article>
               ))}

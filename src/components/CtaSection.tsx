@@ -16,18 +16,18 @@ export default function CtaSection({ onOpenBooking }: CtaSectionProps) {
           data-aos="zoom-in"
           data-aos-duration="800"
         >
-          <div className="cta-banner">
-            <h2 className="cta-banner-title" style={{ color:"#556970" }}>Ready To Deploy Custom Intelligence?</h2>
-            <p className="cta-banner-subtitle" style={{ color:"#556970"}}>Let&apos;s map your workflow</p>
+          <div className="partner-cta-content">
+            <h2 className="partner-cta-title" style={{ color:"#556970" }}>Ready To Deploy Custom Intelligence?</h2>
+            <p className="partner-cta-subtitle" style={{ color:"#556970"}}>Let&apos;s map your workflow</p>
 
             <button
               type="button"
               onClick={onOpenBooking}
-              className="btn-primary"
+              className="partner-cta-btn"
               id="cta-book-call-btn"
-              style={{ padding: '14px 30px', fontSize: '1rem' }}
+              style={{ paddingLeft: '20px', paddingTop: '14px', paddingBottom: '14px' }}
             >
-              <Phone size={18} />
+              <Phone size={28} style={{padding:" 0px 10px 0 0"}}/>
               Book Intro Call
             </button>
           </div>

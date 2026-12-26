@@ -32,8 +32,22 @@ const RICH_SANITIZER_CONFIG = {
     'a',
     'code',
     'pre',
+    'hr',
+    'figure',
+    'figcaption',
+    'img',
+    'table',
+    'caption',
+    'colgroup',
+    'col',
+    'thead',
+    'tbody',
+    'tfoot',
+    'tr',
+    'th',
+    'td',
   ],
-  attributes: ['href', 'target', 'rel'],
+  attributes: ['href', 'target', 'rel', 'src', 'alt', 'width', 'height', 'align', 'colspan', 'rowspan'],
 };
 
 /**
@@ -53,11 +67,11 @@ export default function SafeRichContent({
   );
 
   useEffect(() => {
+    if (mode === 'html') return;
     const el = containerRef.current;
     if (!el) return;
 
     if (
-      mode !== 'html' &&
       'setHTML' in Element.prototype &&
       typeof (el as unknown as { setHTML?: (h: string, o?: unknown) => void }).setHTML === 'function'
     ) {

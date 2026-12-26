@@ -243,6 +243,112 @@ model FaqItem {
   @@index([deletedAt])
 }
 
+model IndicativePackage {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  name          String    @db.VarChar(160)
+  priceLabel    String    @db.VarChar(120)
+  description   String    @db.Text
+  featuresJson  String    @db.Text
+  ctaLabel      String    @default("DISCUSS SCOPE") @db.VarChar(80)
+  isFeatured    Boolean   @default(false)
+  featuredBadge String    @default("MOST POPULAR") @db.VarChar(80)
+  isPublished   Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+  deletedBy     String?   @db.VarChar(191)
+
+  @@index([deletedAt])
+}
+
+model TeamMember {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String    @db.VarChar(120)
+  role        String    @db.VarChar(160)
+  specialty   String    @default("") @db.VarChar(180)
+  bio         String    @db.Text
+  imageUrl    String    @db.VarChar(500)
+  linkedinUrl String?   @db.VarChar(500)
+  email       String?   @db.VarChar(191)
+  isPublished Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  deletedBy   String?   @db.VarChar(191)
+
+  @@index([deletedAt])
+}
+
+model Testimonial {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String    @db.VarChar(120)
+  role        String    @db.VarChar(180)
+  quote       String    @db.Text
+  avatarUrl   String    @db.VarChar(500)
+  isPublished Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  deletedBy   String?   @db.VarChar(191)
+
+  @@index([deletedAt])
+}
+
+model DemoCarouselSlide {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  eyebrow          String?   @db.VarChar(80)
+  title            String    @db.VarChar(180)
+  description      String    @db.Text
+  ctaLabel         String    @db.VarChar(80)
+  actionType       String    @default("scroll") @db.VarChar(32)
+  actionTarget     String?   @db.VarChar(500)
+  artworkSrc       String    @db.VarChar(500)
+  artworkAlt       String    @db.VarChar(255)
+  meshBgSrc        String?   @db.VarChar(500)
+  waveBgSrc        String?   @db.VarChar(500)
+  fullBleedArtwork Boolean   @default(false)
+  isPublished      Boolean   @default(true)
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+  deletedBy        String?   @db.VarChar(191)
+
+  @@index([deletedAt])
+}
+
+model DemoHubItem {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String    @db.VarChar(180)
+  description    String    @db.Text
+  imageUrl       String?   @db.VarChar(500)
+  badge          String?   @db.VarChar(80)
+  badgeVariant   String    @default("olive") @db.VarChar(16)
+  categoriesJson String    @db.Text
+  primaryLabel   String    @db.VarChar(80)
+  primaryHref    String?   @db.VarChar(500)
+  primaryTopic   String?   @db.VarChar(180)
+  secondaryLabel String?   @db.VarChar(80)
+  secondaryHref  String?   @db.VarChar(500)
+  secondaryTopic String?   @db.VarChar(180)
+  isPublished    Boolean   @default(true)
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+  deletedBy      String?   @db.VarChar(191)
+
+  @@index([deletedAt])
+}
+
 model SiteSettings {
   id                        String   @id @default("default")
   instagramUrl              String   @default("") @db.VarChar(500)
