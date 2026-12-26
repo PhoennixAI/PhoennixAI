@@ -7,17 +7,22 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "dev:local": "doppler run --project phoennixai_website --config dev -- next dev",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
-    "seed": "tsx prisma/seed.ts"
-  },
-  "prisma": {
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@neon/config": "^1.20.0",
+    "@neon/env": "^2.2.1",
+    "@prisma/adapter-neon": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "aos": "^2.3.4",
     "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
     "jose": "^6.2.18",
     "lucide-react": "^1.16.0",
     "next": "^15.1.0",

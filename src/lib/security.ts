@@ -23,7 +23,7 @@ export function getUserAgent(request: Request): string | null {
   return ua ? ua.slice(0, 500) : null;
 }
 
-/** Records an immutable security audit event in MySQL. */
+/** Records an immutable security audit event in the database. */
 export async function logSecurityAudit(params: {
   adminUserId?: string | null;
   action: string;
@@ -177,7 +177,7 @@ export async function handleFailedPassword(
   return { lockedNow, retryAfterSeconds, failedAttempts: nextFailed };
 }
 
-/** Generic sliding-window rate limiter backed by MySQL LoginAttempt rows. */
+/** Generic sliding-window rate limiter backed by LoginAttempt rows. */
 export async function checkAttemptRateLimit(params: {
   ipAddress: string;
   email: string;

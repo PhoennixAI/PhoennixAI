@@ -65,7 +65,7 @@ export function generateBackupCodes(count = 8): string[] {
   return codes;
 }
 
-/** Hashes plaintext backup codes with bcrypt for safe storage in MySQL. */
+/** Hashes plaintext backup codes with bcrypt before database storage. */
 export async function hashBackupCodes(codes: string[]): Promise<string> {
   const normalizedHashes = await Promise.all(
     codes.map((c) => bcrypt.hash(c.replace(/[^A-Z0-9]/gi, '').toUpperCase(), 10))

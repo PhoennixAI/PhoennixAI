@@ -1,13 +1,20 @@
 import crypto from 'crypto';
-import fs from 'fs/promises';
 import path from 'path';
+import { putStoredObject } from '@/lib/object-storage';
 
 export type UploadCategory = 'avatars' | 'branding' | 'team' | 'demo-hub' | 'blog' | 'testimonials';
 
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
+const IMAGE_MIME_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
 
-/** Validates and stores an uploaded raster image under `storage/uploads/<category>/`. */
+/** Validates and stores an uploaded raster image in the private Neon uploads bucket. */
 export async function saveUploadedImage(
   request: Request,
   category: UploadCategory
@@ -37,10 +44,12 @@ export async function saveUploadedImage(
   }
 
   const filename = `${crypto.randomUUID()}${ext}`;
-  const uploadDir = path.join(process.cwd(), 'storage', 'uploads', category);
-  await fs.mkdir(uploadDir, { recursive: true });
   const arrayBuf = await file.arrayBuffer();
-  await fs.writeFile(path.join(uploadDir, filename), Buffer.from(arrayBuf));
+  await putStoredObject(
+    `${category}/${filename}`,
+    Buffer.from(arrayBuf),
+    IMAGE_MIME_TYPES[ext]
+  );
 
   return { url: `/api/uploads/${category}/${filename}` };
 }

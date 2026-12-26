@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import fs from 'fs/promises';
 import path from 'path';
 import { NextResponse } from 'next/server';
 import { SubmissionType } from '@prisma/client';
@@ -14,6 +13,7 @@ import {
 import { sendAboutContactNotificationEmail } from '@/lib/email';
 import { notifyAdminsOfNewLead } from '@/lib/notifications';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/site-settings';
+import { putStoredObject } from '@/lib/object-storage';
 
 const PUBLIC_RATE_MAP = new Map<string, number[]>();
 
@@ -186,10 +186,14 @@ export async function POST(request: Request) {
       }
 
       const storedFilename = `${crypto.randomUUID()}${ext}`;
-      const uploadDir = path.join(process.cwd(), 'storage', 'uploads', 'cvs');
-      await fs.mkdir(uploadDir, { recursive: true });
       const arrayBuf = await cvEntry.arrayBuffer();
-      await fs.writeFile(path.join(uploadDir, storedFilename), Buffer.from(arrayBuf));
+      const contentType =
+        ext === '.pdf'
+          ? 'application/pdf'
+          : ext === '.docx'
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'application/msword';
+      await putStoredObject(`cvs/${storedFilename}`, Buffer.from(arrayBuf), contentType);
 
       cvFileName = cvEntry.name.slice(0, 180);
       cvFilePath = storedFilename;

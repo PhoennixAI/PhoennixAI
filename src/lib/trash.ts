@@ -1,6 +1,6 @@
-import fs from 'fs/promises';
 import path from 'path';
 import { prisma } from '@/lib/prisma';
+import { deleteStoredObject } from '@/lib/object-storage';
 
 export const TRASH_ENTITY_TYPES = [
   'submission',
@@ -321,7 +321,7 @@ export async function restoreSoftDeletedRecord(
   }
 }
 
-/** Permanently purges an already soft-deleted record from MySQL (and deletes stored CVs). */
+/** Permanently purges an already soft-deleted record (and deletes stored CVs). */
 export async function purgeSoftDeletedRecord(
   entityType: TrashEntityType,
   id: string
@@ -331,18 +331,7 @@ export async function purgeSoftDeletedRecord(
       const row = await prisma.inboundSubmission.findUnique({ where: { id } });
       if (!row || row.deletedAt === null) return null;
       if (row.cvFilePath) {
-        const fullPath = path.join(
-          process.cwd(),
-          'storage',
-          'uploads',
-          'cvs',
-          path.basename(row.cvFilePath)
-        );
-        try {
-          await fs.unlink(fullPath);
-        } catch {
-          // Ignore missing CV file on disk
-        }
+        await deleteStoredObject(`cvs/${path.basename(row.cvFilePath)}`);
       }
       await prisma.inboundSubmission.delete({ where: { id } });
       return row.referenceCode;

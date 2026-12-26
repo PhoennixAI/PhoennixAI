@@ -91,7 +91,7 @@ export default function OverviewTab({
   if (loading || !data) {
     return (
       <div className="admin-card">
-        <p style={{ color: 'var(--text-muted)' }}>Loading operational telemetry from MySQL...</p>
+        <p style={{ color: 'var(--text-muted)' }}>Loading operational telemetry from the database...</p>
       </div>
     );
   }
