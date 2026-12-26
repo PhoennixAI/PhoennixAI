@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { NextResponse } from 'next/server';
 
-const ALLOWED_CATEGORIES = new Set(['avatars', 'branding']);
+const ALLOWED_CATEGORIES = new Set(['avatars', 'branding', 'team', 'demo-hub', 'blog', 'testimonials']);
 const SAFE_FILENAME_REGEX = /^[0-9a-f-]+\.(png|jpg|jpeg|webp|gif)$/i;
 
 const MIME_MAP: Record<string, string> = {

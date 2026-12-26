@@ -10,7 +10,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { Check, Info, X } from 'lucide-react';
 
 export type AdminToastVariant = 'success' | 'error' | 'warning' | 'info';
 
@@ -34,7 +34,16 @@ interface ToastItem {
   variant: AdminToastVariant;
   title?: string;
   message: string;
+  timestamp: string;
   durationMs: number;
+}
+
+function formatToastTimestamp(date: Date): string {
+  const rawHours = date.getHours();
+  const ampm = rawHours >= 12 ? 'PM' : 'AM';
+  const hours12 = rawHours % 12 || 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `Today ${hours12}:${minutes}${ampm}`;
 }
 
 interface TimerState {
@@ -47,13 +56,6 @@ interface TimerState {
 }
 
 const MAX_VISIBLE_TOASTS = 4;
-
-const DEFAULT_TITLES: Record<AdminToastVariant, string> = {
-  success: 'Saved',
-  error: 'Action Failed',
-  warning: 'Notice',
-  info: 'Update',
-};
 
 const NOOP_TOAST_API: AdminToastApi = {
   notify: () => '',
@@ -274,8 +276,9 @@ export function AdminToastProvider({ children }: { children: React.ReactNode }) 
       const item: ToastItem = {
         id,
         variant,
-        title: options?.title ?? DEFAULT_TITLES[variant],
+        title: options?.title?.trim() || undefined,
         message: cleanMessage,
+        timestamp: formatToastTimestamp(new Date()),
         durationMs,
       };
 
@@ -441,35 +444,55 @@ export function AdminToastProvider({ children }: { children: React.ReactNode }) 
                 }
               }}
             >
-              <span className="admin-toast-icon" aria-hidden="true">
-                {toastItem.variant === 'success' && <CheckCircle2 size={17} />}
-                {toastItem.variant === 'error' && <AlertCircle size={17} />}
-                {toastItem.variant === 'warning' && <AlertTriangle size={17} />}
-                {toastItem.variant === 'info' && <Info size={17} />}
-              </span>
+              <div className="admin-toast-row">
+                <span
+                  className={`admin-toast-icon admin-toast-icon-${toastItem.variant}`}
+                  aria-hidden="true"
+                >
+                  {toastItem.variant === 'success' && <Check size={14} strokeWidth={2.75} />}
+                  {toastItem.variant === 'warning' && (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                        fill="#E2B737"
+                      />
+                      <path
+                        d="M12 9v5"
+                        stroke="#252D30"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="12" cy="17" r="1.2" fill="#252D30" />
+                    </svg>
+                  )}
+                  {toastItem.variant === 'error' && <X size={14} strokeWidth={2.5} />}
+                  {toastItem.variant === 'info' && <Info size={14} strokeWidth={2.3} />}
+                </span>
 
-              <div className="admin-toast-body">
-                {toastItem.title && (
-                  <div className="admin-toast-title">{toastItem.title}</div>
-                )}
-                <div className="admin-toast-message">{toastItem.message}</div>
+                <div className="admin-toast-body">
+                  {toastItem.title && (
+                    <div className="admin-toast-title">{toastItem.title}</div>
+                  )}
+                  <div className="admin-toast-message">{toastItem.message}</div>
+                  <div className="admin-toast-timestamp">{toastItem.timestamp}</div>
+                </div>
+
+                <button
+                  ref={(node) => {
+                    if (node) closeBtnRefs.current.set(toastItem.id, node);
+                    else closeBtnRefs.current.delete(toastItem.id);
+                  }}
+                  type="button"
+                  className="admin-toast-close"
+                  aria-label="Close notification"
+                  {...(isSingleToast
+                    ? { popoverTarget: viewportId, popoverTargetAction: 'hide' as const }
+                    : {})}
+                  onClick={() => dismiss(toastItem.id)}
+                >
+                  <X size={15} strokeWidth={2} aria-hidden="true" />
+                </button>
               </div>
-
-              <button
-                ref={(node) => {
-                  if (node) closeBtnRefs.current.set(toastItem.id, node);
-                  else closeBtnRefs.current.delete(toastItem.id);
-                }}
-                type="button"
-                className="admin-toast-close"
-                aria-label="Close notification"
-                {...(isSingleToast
-                  ? { popoverTarget: viewportId, popoverTargetAction: 'hide' as const }
-                  : {})}
-                onClick={() => dismiss(toastItem.id)}
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
             </div>
           );
         })}

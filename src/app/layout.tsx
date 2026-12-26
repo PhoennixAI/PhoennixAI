@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
 import AosInitializer from '@/components/AosInitializer';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://phoennixai.com'),
@@ -71,6 +72,7 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <AosInitializer />
         {children}
+        <CookieConsentBanner />
       </body>
     </html>
   );

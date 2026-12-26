@@ -18,7 +18,7 @@ import TablePagination from './TablePagination';
 import { useAdminToast } from './AdminToastProvider';
 import { trackAdminView } from '@/lib/audit-client';
 import { buildCampaignEmailHtml } from '@/lib/campaign-template';
-import { sanitizeEmailHtml, stripHtmlToText } from '@/lib/sanitize-html';
+import { sanitizeEmailHtml, stripHtmlToText, truncateText } from '@/lib/sanitize-html';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/site-settings';
 
 interface CampaignRow {
@@ -446,11 +446,18 @@ export default function CampaignsTab({
                 ) : (
                   pagedCampaigns.map((c) => (
                     <tr key={c.id}>
-                      <th scope="row" style={{ fontFamily: 'var(--font-serif)', maxWidth: '300px' }}>
-                        <div>{c.subject}</div>
+                      <th
+                        scope="row"
+                        title={c.subject}
+                        style={{ fontFamily: 'var(--font-serif)', maxWidth: '280px' }}
+                      >
+                        <div>{truncateText(c.subject, 52)}</div>
                         {c.previewText && (
-                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                            {c.previewText}
+                          <div
+                            title={c.previewText}
+                            style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}
+                          >
+                            {truncateText(c.previewText, 72)}
                           </div>
                         )}
                       </th>

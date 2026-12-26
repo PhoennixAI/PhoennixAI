@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 
-export type UploadCategory = 'avatars' | 'branding';
+export type UploadCategory = 'avatars' | 'branding' | 'team' | 'demo-hub' | 'blog' | 'testimonials';
 
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB

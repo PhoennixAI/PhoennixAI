@@ -30,7 +30,7 @@ try {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="admin-shell">
+    <div className="admin-shell" suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: FOUC_THEME_SCRIPT }} />
       <AdminToastProvider>{children}</AdminToastProvider>
     </div>

@@ -280,7 +280,7 @@ export default function SolutionsHubPage() {
                     className="solutions-tpl-btn"
                     onClick={() => setSelectedTemplate(tpl.modalTitle)}
                   >
-                    REQUEST WHITE-LABEL INFO
+                    FOR MORE INFO
                   </button>
                 </article>
               ))}
