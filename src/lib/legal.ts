@@ -6,7 +6,7 @@ import {
   type LegalSlug,
 } from '@/data/legalDocuments';
 
-/** Ensures all four canonical legal/security policy documents exist in MySQL. */
+/** Ensures all four canonical legal/security policy documents exist in the database. */
 export async function ensureLegalDocumentsSeeded(): Promise<void> {
   for (const doc of DEFAULT_LEGAL_DOCUMENTS) {
     await prisma.legalDocument.upsert({
@@ -27,8 +27,8 @@ export async function ensureLegalDocumentsSeeded(): Promise<void> {
 }
 
 /**
- * Loads a legal/security document by slug from MySQL.
- * Returns null if the row exists in MySQL and is explicitly unpublished (draft).
+ * Loads a legal/security document by slug from the database.
+ * Returns null if the row exists and is explicitly unpublished (draft).
  */
 export async function getLegalDocumentBySlug(
   slug: LegalSlug
@@ -54,7 +54,7 @@ export async function getLegalDocumentBySlug(
       };
     }
   } catch {
-    // Graceful static fallback when MySQL is temporarily unavailable during build
+    // Graceful static fallback when the database is temporarily unavailable during build
   }
   return fallback;
 }
@@ -69,7 +69,7 @@ export async function getPublishedLegalSlugs(): Promise<LegalSlug[]> {
       return rows.filter((r) => r.isPublished).map((r) => r.slug as LegalSlug);
     }
   } catch {
-    // Graceful fallback when MySQL is unavailable
+    // Graceful fallback when the database is unavailable
   }
   return [...LEGAL_SLUGS];
 }
