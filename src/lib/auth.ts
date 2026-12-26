@@ -66,7 +66,7 @@ export function clearAllAuthCookies(response: NextResponse): void {
   response.cookies.set(SETUP_2FA_COOKIE, '', { ...COOKIE_BASE, maxAge: 0 });
 }
 
-/** Validates session cookie JWT + MySQL active state + sessionVersion for server components & APIs. */
+/** Validates session cookie JWT + database active state + sessionVersion for server components & APIs. */
 export async function getAuthenticatedAdmin(): Promise<AuthenticatedAdmin | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;

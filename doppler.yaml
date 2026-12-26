@@ -1,0 +1,3 @@
+setup:
+  - project: phoennixai_website
+    config: dev

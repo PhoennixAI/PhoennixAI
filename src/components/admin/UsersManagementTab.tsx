@@ -860,7 +860,7 @@ export default function UsersManagementTab({
           purgeTarget ? (
             <>
               Permanently purge <strong>{purgeTarget.label}</strong> ({purgeTarget.entityType})?
-              This permanently deletes the record from MySQL and cannot be undone.
+              This permanently deletes the record from the database and cannot be undone.
             </>
           ) : (
             ''

@@ -1,10 +1,10 @@
-import { PrismaClient, AdminRole } from '@prisma/client';
+import 'dotenv/config';
+import { AdminRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { DEFAULT_LEGAL_DOCUMENTS } from '../src/data/legalDocuments';
 import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogPosts';
 import { DEFAULT_TESTIMONIALS } from '../src/data/testimonials';
-
-const prisma = new PrismaClient();
+import { prisma } from '../src/lib/prisma';
 
 async function main() {
   const seedEmail = (process.env.ADMIN_SEED_EMAIL || 'admin@phoennixai.com').trim().toLowerCase();

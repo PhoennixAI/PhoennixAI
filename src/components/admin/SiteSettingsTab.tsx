@@ -113,7 +113,7 @@ export default function SiteSettingsTab({
         toast.error(data.error || 'Could not update site settings.');
         return;
       }
-      toast.success('Footer social links, contact details, and operational hours saved to MySQL.');
+      toast.success('Footer social links, contact details, and operational hours saved.');
       onChanged();
     } catch {
       toast.error('Network error while saving settings.');
