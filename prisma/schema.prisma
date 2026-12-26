@@ -1,6 +1,7 @@
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 generator client {
@@ -11,10 +12,10 @@ generator client {
 // 1. ADMIN USERS & SECURITY
 // -------------------------------------------------------------
 model AdminUser {
-  id                     String               @id @default(cuid())
-  email                  String               @unique
-  passwordHash           String
-  fullName               String
+  id                     String               @id @default(cuid()) @db.VarChar(191)
+  email                  String               @unique @db.VarChar(191)
+  passwordHash           String               @db.VarChar(191)
+  fullName               String               @db.VarChar(191)
   jobTitle               String?              @db.VarChar(120)
   avatarUrl              String?              @db.VarChar(500)
   themePreference        String               @default("SYSTEM") @db.VarChar(16)
@@ -34,7 +35,7 @@ model AdminUser {
   lockoutUntil     DateTime?
   lockoutCount24h  Int                  @default(0)
   lastLoginAt      DateTime?
-  lastLoginIp      String?
+  lastLoginIp      String?              @db.VarChar(191)
 
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
@@ -55,9 +56,9 @@ enum AdminRole {
 }
 
 model PasswordResetToken {
-  id          String    @id @default(cuid())
-  tokenHash   String    @unique
-  adminUserId String
+  id          String    @id @default(cuid()) @db.VarChar(191)
+  tokenHash   String    @unique @db.VarChar(191)
+  adminUserId String    @db.VarChar(191)
   adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
   expiresAt   DateTime
   usedAt      DateTime?
@@ -65,9 +66,9 @@ model PasswordResetToken {
 }
 
 model LoginAttempt {
-  id          String      @id @default(cuid())
-  ipAddress   String
-  email       String
+  id          String      @id @default(cuid()) @db.VarChar(191)
+  ipAddress   String      @db.VarChar(191)
+  email       String      @db.VarChar(191)
   attemptType AttemptType @default(LOGIN)
   success     Boolean
   cleared     Boolean     @default(false)
@@ -85,11 +86,11 @@ enum AttemptType {
 }
 
 model SecurityAuditLog {
-  id          String     @id @default(cuid())
-  adminUserId String?
+  id          String     @id @default(cuid()) @db.VarChar(191)
+  adminUserId String?    @db.VarChar(191)
   adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
-  action      String
-  ipAddress   String
+  action      String     @db.VarChar(191)
+  ipAddress   String     @db.VarChar(191)
   userAgent   String?    @db.Text
   details     String?    @db.Text
   createdAt   DateTime   @default(now())
@@ -101,20 +102,20 @@ model SecurityAuditLog {
 // 2. INBOUND FORM SUBMISSIONS & LEADS
 // -------------------------------------------------------------
 model InboundSubmission {
-  id            String         @id @default(cuid())
-  referenceCode String         @unique
+  id            String         @id @default(cuid()) @db.VarChar(191)
+  referenceCode String         @unique @db.VarChar(191)
   type          SubmissionType
   status        LeadStatus     @default(NEW)
-  fullName      String?
-  email         String?
-  companyName   String?
-  sourcePage    String
+  fullName      String?        @db.VarChar(191)
+  email         String?        @db.VarChar(191)
+  companyName   String?        @db.VarChar(191)
+  sourcePage    String         @db.VarChar(191)
   summary       String?        @db.Text
-  payloadJson   String         @db.LongText
-  cvFileName    String?
-  cvFilePath    String?
+  payloadJson   String         @db.Text
+  cvFileName    String?        @db.VarChar(191)
+  cvFilePath    String?        @db.VarChar(191)
   internalNotes String?        @db.Text
-  reviewedBy    String?
+  reviewedBy    String?        @db.VarChar(191)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   deletedAt     DateTime?
@@ -146,18 +147,18 @@ enum LeadStatus {
 // 3. EDITABLE CMS CONTENT
 // -------------------------------------------------------------
 model BlogPost {
-  id            String   @id @default(cuid())
-  slug          String   @unique
-  title         String
+  id            String   @id @default(cuid()) @db.VarChar(191)
+  slug          String   @unique @db.VarChar(191)
+  title         String   @db.VarChar(191)
   excerpt       String   @db.Text
-  categoryLabel String
-  filterKey     String   // "STRATEGY", "USE CASES", "TECHNICAL"
-  readTime      String   @default("7 min read")
-  author        String   @default("PHOENNIXAI TEAM")
-  dateLabel     String
-  featuredImage String?
-  imagePosition String?
-  sectionsJson  String   @db.LongText
+  categoryLabel String   @db.VarChar(191)
+  filterKey     String   @db.VarChar(191) // "STRATEGY", "USE CASES", "TECHNICAL"
+  readTime      String   @default("7 min read") @db.VarChar(191)
+  author        String   @default("PHOENNIXAI TEAM") @db.VarChar(191)
+  dateLabel     String   @db.VarChar(191)
+  featuredImage String?  @db.VarChar(191)
+  imagePosition String?  @db.VarChar(191)
+  sectionsJson  String   @db.Text
   isFeatured    Boolean  @default(false)
   isPublished   Boolean  @default(true)
   publishedAt   DateTime @default(now())
@@ -170,13 +171,13 @@ model BlogPost {
 }
 
 model CaseStudy {
-  id                 String   @id @default(cuid())
-  slug               String   @unique
-  clientName         String
-  metricHighlight    String
-  infrastructureType String   @default("PRODUCTION READY PIPELINE")
-  headline           String
-  dateLabel          String
+  id                 String   @id @default(cuid()) @db.VarChar(191)
+  slug               String   @unique @db.VarChar(191)
+  clientName         String   @db.VarChar(191)
+  metricHighlight    String   @db.VarChar(191)
+  infrastructureType String   @default("PRODUCTION READY PIPELINE") @db.VarChar(191)
+  headline           String   @db.VarChar(191)
+  dateLabel          String   @db.VarChar(191)
   summary            String   @db.Text
   techStackJson      String   @db.Text
   bottleneck         String   @db.Text
@@ -193,12 +194,12 @@ model CaseStudy {
 }
 
 model CareerRole {
-  id               String   @id @default(cuid())
-  slug             String   @unique
-  title            String
-  displayName      String
-  team             String
-  locationType     String
+  id               String   @id @default(cuid()) @db.VarChar(191)
+  slug             String   @unique @db.VarChar(191)
+  title            String   @db.VarChar(191)
+  displayName      String   @db.VarChar(191)
+  team             String   @db.VarChar(191)
+  locationType     String   @db.VarChar(191)
   summary          String   @db.Text
   deliverablesJson String   @db.Text
   isActive         Boolean  @default(true)
@@ -212,13 +213,13 @@ model CareerRole {
 }
 
 model WhiteLabelTemplate {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  title       String
-  modalTitle  String
+  id          String   @id @default(cuid()) @db.VarChar(191)
+  slug        String   @unique @db.VarChar(191)
+  title       String   @db.VarChar(191)
+  modalTitle  String   @db.VarChar(191)
   description String   @db.Text
   tagsJson    String   @db.Text
-  iconKey     String   @default("monitor")
+  iconKey     String   @default("monitor") @db.VarChar(191)
   isPublished Boolean  @default(true)
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
@@ -230,7 +231,7 @@ model WhiteLabelTemplate {
 }
 
 model FaqItem {
-  id          String   @id @default(cuid())
+  id          String   @id @default(cuid()) @db.VarChar(191)
   question    String   @db.Text
   answer      String   @db.Text
   sortOrder   Int      @default(0)
@@ -244,8 +245,8 @@ model FaqItem {
 }
 
 model IndicativePackage {
-  id            String    @id @default(cuid())
-  slug          String    @unique
+  id            String    @id @default(cuid()) @db.VarChar(191)
+  slug          String    @unique @db.VarChar(191)
   name          String    @db.VarChar(160)
   priceLabel    String    @db.VarChar(120)
   description   String    @db.Text
@@ -264,8 +265,8 @@ model IndicativePackage {
 }
 
 model TeamMember {
-  id          String    @id @default(cuid())
-  slug        String    @unique
+  id          String    @id @default(cuid()) @db.VarChar(191)
+  slug        String    @unique @db.VarChar(191)
   name        String    @db.VarChar(120)
   role        String    @db.VarChar(160)
   specialty   String    @default("") @db.VarChar(180)
@@ -284,8 +285,8 @@ model TeamMember {
 }
 
 model Testimonial {
-  id          String    @id @default(cuid())
-  slug        String    @unique
+  id          String    @id @default(cuid()) @db.VarChar(191)
+  slug        String    @unique @db.VarChar(191)
   name        String    @db.VarChar(120)
   role        String    @db.VarChar(180)
   quote       String    @db.Text
@@ -301,8 +302,8 @@ model Testimonial {
 }
 
 model DemoCarouselSlide {
-  id               String    @id @default(cuid())
-  slug             String    @unique
+  id               String    @id @default(cuid()) @db.VarChar(191)
+  slug             String    @unique @db.VarChar(191)
   eyebrow          String?   @db.VarChar(80)
   title            String    @db.VarChar(180)
   description      String    @db.Text
@@ -325,8 +326,8 @@ model DemoCarouselSlide {
 }
 
 model DemoHubItem {
-  id             String    @id @default(cuid())
-  slug           String    @unique
+  id             String    @id @default(cuid()) @db.VarChar(191)
+  slug           String    @unique @db.VarChar(191)
   title          String    @db.VarChar(180)
   description    String    @db.Text
   imageUrl       String?   @db.VarChar(500)
@@ -350,7 +351,7 @@ model DemoHubItem {
 }
 
 model SiteSettings {
-  id                        String   @id @default("default")
+  id                        String   @id @default("default") @db.VarChar(191)
   instagramUrl              String   @default("") @db.VarChar(500)
   linkedinUrl               String   @default("") @db.VarChar(500)
   facebookUrl               String   @default("") @db.VarChar(500)
@@ -373,14 +374,14 @@ model SiteSettings {
 }
 
 model LegalDocument {
-  id            String   @id @default(cuid())
-  slug          String   @unique
+  id            String   @id @default(cuid()) @db.VarChar(191)
+  slug          String   @unique @db.VarChar(191)
   title         String   @db.VarChar(180)
   eyebrow       String   @default("LEGAL & COMPLIANCE") @db.VarChar(100)
   summary       String   @db.Text
   effectiveDate String   @db.VarChar(80)
   version       String   @default("v1.0") @db.VarChar(40)
-  contentHtml   String   @db.LongText
+  contentHtml   String   @db.Text
   isPublished   Boolean  @default(true)
   updatedBy     String?  @db.VarChar(191)
   createdAt     DateTime @default(now())
@@ -394,10 +395,10 @@ enum CampaignStatus {
 }
 
 model NewsCampaign {
-  id             String         @id @default(cuid())
+  id             String         @id @default(cuid()) @db.VarChar(191)
   subject        String         @db.VarChar(220)
   previewText    String?        @db.VarChar(255)
-  bodyText       String         @db.LongText
+  bodyText       String         @db.Text
   ctaLabel       String?        @db.VarChar(120)
   ctaUrl         String?        @db.VarChar(500)
   status         CampaignStatus @default(DRAFT)

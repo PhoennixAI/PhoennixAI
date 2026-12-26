@@ -22,9 +22,9 @@ export async function GET(request: Request) {
   }
   if (actionFilter) {
     auditWhere.OR = [
-      { action: { contains: actionFilter } },
-      { details: { contains: actionFilter } },
-      { ipAddress: { contains: actionFilter } },
+      { action: { contains: actionFilter, mode: 'insensitive' } },
+      { details: { contains: actionFilter, mode: 'insensitive' } },
+      { ipAddress: { contains: actionFilter, mode: 'insensitive' } },
     ];
   }
   if (fromParam || toParam) {
