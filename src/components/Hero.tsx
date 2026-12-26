@@ -18,7 +18,7 @@ export default function Hero({ onOpenBooking, onOpenDemo }: HeroProps) {
           {/* Left Column: Headline and CTAs */}
           <div className="hero-content" data-aos="fade-right" data-aos-duration="800">
             <div>
-              <div className="tag-badge">
+              <div className="testimonials-badge">
                 <span className="dot" />
                 OPERATIONAL INTELLIGENCE SYSTEM
               </div>
@@ -50,8 +50,7 @@ export default function Hero({ onOpenBooking, onOpenDemo }: HeroProps) {
                 className="btn-outline"
                 id="hero-watch-demo-btn"
               >
-                Watch Live Demo
-                <ArrowRight size={17} />
+                View Live Demo 
               </button>
             </div>
           </div>

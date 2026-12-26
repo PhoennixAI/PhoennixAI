@@ -20,10 +20,12 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
   const isSolutionsHub = pathname?.startsWith('/solutions-hub');
   const isServicesSection = isServices || isSolutionsHub;
   const isAboutPage = pathname === '/about' || pathname === '/about-us';
+  const isTeams = pathname === '/teams' || pathname === '/team';
   const isPartners = pathname === '/partners' || pathname === '/partnership';
   const isCareers = pathname === '/careers' || pathname === '/career';
-  const isAbout = isAboutPage || isPartners || isCareers;
+  const isAbout = isAboutPage || isTeams || isPartners || isCareers;
   const isBlog = pathname?.startsWith('/blog');
+  const isDemoHub = pathname?.startsWith('/demo-hub');
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -60,13 +62,16 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
           {/* Logo */}
           <Link href="/" className="nav-logo-link" aria-label="PhoennixAI Home">
             <Image
-              src="/logo.png"
-              alt="PhoennixAI Logo"
-              width={160}
-              height={58}
+              src="/logo-mark.png"
+              alt=""
+              width={44}
+              height={44}
               priority
-              style={{ objectFit: 'contain', height: '42px', width: 'auto' }}
+              className="nav-logo-mark"
             />
+            <span className="nav-brand-wordmark">
+              Phoenn<span className="nav-brand-accent">ix</span>AI
+            </span>
           </Link>
 
           {/* Desktop Nav Links */}
@@ -101,10 +106,8 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
                     <Folder size={26} strokeWidth={1.5} />
                   </div>
                   <div className="hub-card-body">
-                    <div className="hub-card-title">Solutions Hub</div>
-                    <p className="hub-card-desc">
-                      Explore real code, deployed architectures, and client case studies.
-                    </p>
+                    <div className="hub-card-title">Projects</div>
+                    
                   </div>
                 </Link>
               </div>
@@ -121,14 +124,21 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
               </Link>
               <div className="nav-dropdown-about">
                 <Link
+                  href="/teams"
+                  className="about-dropdown-item"
+                  aria-current={isTeams ? 'page' : undefined}
+                >
+                  <div className="about-dropdown-title">Teams</div>
+                </Link>
+
+                <div className="nav-dropdown-divider" />
+                <Link
                   href="/partners"
                   className="about-dropdown-item"
                   aria-current={isPartners ? 'page' : undefined}
                 >
                   <div className="about-dropdown-title">Partners</div>
-                  <div className="about-dropdown-sub">
-                    Programmes and current partners
-                  </div>
+                   
                 </Link>
 
                 <div className="nav-dropdown-divider" />
@@ -139,9 +149,7 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
                   aria-current={isCareers ? 'page' : undefined}
                 >
                   <div className="about-dropdown-title">Careers</div>
-                  <div className="about-dropdown-sub">
-                    Open roles and how we work
-                  </div>
+                  
                 </Link>
               </div>
             </div>
@@ -159,14 +167,13 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
 
             {/* Demo Hub */}
             <div className="nav-item">
-              <button
-                type="button"
-                onClick={onOpenDemo}
-                className="nav-link"
-                style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit' }}
+              <Link
+                href="/demo-hub"
+                className={`nav-link ${isDemoHub ? 'active' : ''}`}
+                aria-current={isDemoHub ? 'page' : undefined}
               >
                 Demo Hub
-              </button>
+              </Link>
             </div>
           </nav>
 
@@ -245,6 +252,14 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
                 About
               </Link>
               <Link
+                href="/teams"
+                className={`nav-link mobile-nav-sublink ${isTeams ? 'active' : ''}`}
+                aria-current={isTeams ? 'page' : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>Teams <span className="mobile-nav-inline-note">— Meet our architects &amp; engineers</span></span>
+              </Link>
+              <Link
                 href="/partners"
                 className={`nav-link mobile-nav-sublink ${isPartners ? 'active' : ''}`}
                 aria-current={isPartners ? 'page' : undefined}
@@ -271,16 +286,14 @@ export default function Navbar({ onOpenConnect, onOpenDemo }: NavbarProps) {
               Blog
             </Link>
 
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenDemo();
-              }}
-              className="nav-link mobile-nav-link mobile-nav-btn-link"
+            <Link
+              href="/demo-hub"
+              className={`nav-link mobile-nav-link ${isDemoHub ? 'active' : ''}`}
+              aria-current={isDemoHub ? 'page' : undefined}
+              onClick={() => setMobileMenuOpen(false)}
             >
               Demo Hub
-            </button>
+            </Link>
 
             <div className="mobile-nav-cta-wrap">
               <button

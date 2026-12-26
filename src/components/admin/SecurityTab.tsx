@@ -16,6 +16,7 @@ import AdminDialog from './AdminDialog';
 import TablePagination from './TablePagination';
 import TimelineFilterPopover from './TimelineFilterPopover';
 import { useAdminToast } from './AdminToastProvider';
+import { truncateText } from '@/lib/sanitize-html';
 
 interface SecurityTabProps {
   currentUser: {
@@ -581,8 +582,12 @@ export default function SecurityTab({
                     </td>
                     <td data-label="Actor">{log.adminUser?.email || '—'}</td>
                     <td data-label="IP">{log.ipAddress}</td>
-                    <td data-label="Details" style={{ maxWidth: '320px', fontSize: '0.84rem' }}>
-                      {log.details || '—'}
+                    <td
+                      data-label="Details"
+                      title={log.details || undefined}
+                      style={{ maxWidth: '320px', fontSize: '0.84rem' }}
+                    >
+                      {log.details ? truncateText(log.details, 75) : '—'}
                     </td>
                     <td data-label="Actions">
                       <button

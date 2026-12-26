@@ -17,7 +17,7 @@ import RichTextEditor from './RichTextEditor';
 import TablePagination from './TablePagination';
 import SafeRichContent from '@/components/SafeRichContent';
 import { useAdminToast } from './AdminToastProvider';
-import { stripHtmlToText } from '@/lib/sanitize-html';
+import { stripHtmlToText, truncateText } from '@/lib/sanitize-html';
 import { trackAdminView } from '@/lib/audit-client';
 
 interface CareerSubmissionRow {
@@ -307,9 +307,15 @@ export default function CareersTab({
             ) : (
               pagedItems.map((role) => (
                 <tr key={role.id}>
-                  <th scope="row">{role.displayName}</th>
-                  <td data-label="Team">{role.team}</td>
-                  <td data-label="Location / Type">{role.locationType}</td>
+                  <th scope="row" title={role.displayName} style={{ maxWidth: '240px' }}>
+                    {truncateText(role.displayName, 44)}
+                  </th>
+                  <td data-label="Team" title={role.team}>
+                    {truncateText(role.team, 30)}
+                  </td>
+                  <td data-label="Location / Type" title={role.locationType}>
+                    {truncateText(role.locationType, 30)}
+                  </td>
                   <td data-label="Applicants">
                     <button
                       type="button"

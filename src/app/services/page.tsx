@@ -23,6 +23,10 @@ import {
   Plus,
   Clock,
 } from 'lucide-react';
+import {
+  DEFAULT_INDICATIVE_PACKAGES,
+  type IndicativePackageItem,
+} from '@/data/indicativePackages';
 
 const FAQS = [
   {
@@ -79,6 +83,9 @@ export default function ServicesPage() {
   const [connectTopic, setConnectTopic] = useState<string | undefined>(undefined);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [faqs, setFaqs] = useState(FAQS);
+  const [packages, setPackages] = useState<IndicativePackageItem[]>(
+    DEFAULT_INDICATIVE_PACKAGES
+  );
 
   const schematicGridRef = useRef<HTMLDivElement | null>(null);
   const circuitWrapRef = useRef<HTMLDivElement | null>(null);
@@ -104,6 +111,15 @@ export default function ServicesPage() {
       .then((data) => {
         if (Array.isArray(data.items) && data.items.length > 0) {
           setFaqs(data.items);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/public/content?type=packages')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          setPackages(data.items);
         }
       })
       .catch(() => {});
@@ -824,134 +840,86 @@ export default function ServicesPage() {
             </div>
 
             <div className="packages-grid">
-              {/* Card 1: Audit */}
-              <div
-                className="package-card"
-                data-aos="fade-up"
-                data-aos-duration="600"
-                data-aos-delay="100"
-              >
-                <div>
-                  <div className="package-tag">
-                    <span className="package-tag-dot" />
-                    Audit
-                  </div>
-                  <h3 className="package-price">Starting at £2,500</h3>
-                  <p className="package-desc">
-                    A single operational audit bottleneck mapping, stack review, and a written automation roadmap.
-                  </p>
-                  <div className="package-features-list">
-                    <div className="package-feature-item">
-                      <Check size={16} className="package-feature-check" />
-                      <span>Full workflow audit</span>
-                    </div>
-                    <div className="package-feature-item">
-                      <Check size={16} className="package-feature-check" />
-                      <span>Written roadmap &amp; ROI model</span>
-                    </div>
-                    <div className="package-feature-item">
-                      <Check size={16} className="package-feature-check" />
-                      <span>1 stakeholder review call</span>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenConnect('Package: Audit')}
-                  className="package-btn-outline"
-                >
-                  DISCUSS SCOPE
-                </button>
-              </div>
-
-              {/* Card 2: MOST POPULAR (Automation Build) */}
-              <div
-                className="package-card-featured-wrapper"
-                data-aos="fade-up"
-                data-aos-duration="600"
-                data-aos-delay="200"
-              >
-                <div className="package-featured-badge">
-                  <Zap size={16} fill="currentColor" />
-                  MOST POPULAR
-                </div>
-                <div className="package-card-featured-inner" style={{ margin: '8px' }}>
-                  <div >
-                    <div className="package-tag">
-                      <span className="package-tag-dot" />
-                      Automation Build
-                    </div>
-                    <h3 className="package-price">Starting at £8,000</h3>
-                    <p className="package-desc">
-                      End-to-end pipeline design and deployment for one core workflow, integrated with your existing stack.
-                    </p>
-                    <div className="package-features-list">
-                      <div className="package-feature-item">
-                        <Check size={16} className="package-feature-check" />
-                        <span>Everything in Audit</span>
+              {packages.map((pkg, idx) => {
+                const delay = (idx + 1) * 100;
+                if (pkg.isFeatured) {
+                  return (
+                    <div
+                      key={pkg.id}
+                      className="package-card-featured-wrapper"
+                      data-aos="fade-up"
+                      data-aos-duration="600"
+                      data-aos-delay={delay}
+                    >
+                      <div className="package-featured-badge">
+                        <Zap size={16} fill="currentColor" />
+                        {pkg.featuredBadge || 'MOST POPULAR'}
                       </div>
-                      <div className="package-feature-item">
-                        <Check size={16} className="package-feature-check" />
-                        <span>Full pipeline build &amp; deployment</span>
-                      </div>
-                      <div className="package-feature-item">
-                        <Check size={16} className="package-feature-check" />
-                        <span>30 days of tuning post-launch</span>
+                      <div className="package-card-featured-inner" style={{ margin: '8px' }}>
+                        <div>
+                          <div className="package-tag">
+                            <span className="package-tag-dot" />
+                            {pkg.name}
+                          </div>
+                          <h3 className="package-price">{pkg.priceLabel}</h3>
+                          <p className="package-desc">{pkg.description}</p>
+                          <div className="package-features-list">
+                            {pkg.features.map((feat, fIdx) => (
+                              <div key={fIdx} className="package-feature-item">
+                                <Check size={16} className="package-feature-check" />
+                                <span>{feat}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenConnect(`Package: ${pkg.name}`)}
+                          className="package-btn-solid"
+                        >
+                          {pkg.ctaLabel || 'DISCUSS SCOPE'}
+                        </button>
                       </div>
                     </div>
-                  </div>
+                  );
+                }
 
-                  <button
-                    type="button"
-                    onClick={() => handleOpenConnect('Package: Automation Build')}
-                    className="package-btn-solid"
+                return (
+                  <div
+                    key={pkg.id}
+                    className="package-card"
+                    data-aos="fade-up"
+                    data-aos-duration="600"
+                    data-aos-delay={delay}
                   >
-                    DISCUSS SCOPE
-                  </button>
-                </div>
-              </div>
+                    <div>
+                      <div className="package-tag">
+                        <span className="package-tag-dot" />
+                        {pkg.name}
+                      </div>
+                      <h3 className="package-price">{pkg.priceLabel}</h3>
+                      <p className="package-desc">{pkg.description}</p>
+                      <div className="package-features-list">
+                        {pkg.features.map((feat, fIdx) => (
+                          <div key={fIdx} className="package-feature-item">
+                            <Check size={16} className="package-feature-check" />
+                            <span>{feat}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
 
-              {/* Card 3: Systems Partner */}
-              <div
-                className="package-card"
-                data-aos="fade-up"
-                data-aos-duration="600"
-                data-aos-delay="300"
-              >
-                <div>
-                  <div className="package-tag">
-                    <span className="package-tag-dot" />
-                    Systems Partner
+                    <button
+                      type="button"
+                      onClick={() => handleOpenConnect(`Package: ${pkg.name}`)}
+                      className="package-btn-outline"
+                    >
+                      {pkg.ctaLabel || 'DISCUSS SCOPE'}
+                    </button>
                   </div>
-                  <h3 className="package-price">Custom</h3>
-                  <p className="package-desc">
-                    Ongoing architecture partnership across multiple systems, with a dedicated build and support cadence.
-                  </p>
-                  <div className="package-features-list">
-                    <div className="package-feature-item">
-                      <Check size={16} className="package-feature-check" />
-                      <span>Everything in Automation Build</span>
-                    </div>
-                    <div className="package-feature-item">
-                      <Check size={16} className="package-feature-check" />
-                      <span>Multi-system integration</span>
-                    </div>
-                    <div className="package-feature-item">
-                      <Check size={16} className="package-feature-check" />
-                      <span>Dedicated monthly capacity</span>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenConnect('Package: Systems Partner')}
-                  className="package-btn-outline"
-                >
-                  DISCUSS SCOPE
-                </button>
-              </div>
+                );
+              })}
             </div>
 
             <p className="packages-footer-note" style={{ color: 'black'}}>

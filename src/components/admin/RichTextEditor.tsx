@@ -10,6 +10,9 @@ import {
   ListOrdered,
   Quote,
   Link2,
+  Image as ImageIcon,
+  Table2,
+  Upload,
   RemoveFormatting,
   Code,
   Eye,
@@ -17,8 +20,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  looksLikeDocumentHtml,
   looksLikeEmailHtml,
   sanitizeDocumentHtml,
+  sanitizeEmailHtml,
   sanitizeRichHtml,
 } from '@/lib/sanitize-html';
 
@@ -31,6 +36,9 @@ interface RichTextEditorProps {
   minHeight?: string;
   disabled?: boolean;
   mode?: 'rich' | 'email' | 'html';
+  enableMediaTools?: boolean;
+  allowHtmlSource?: boolean;
+  onUploadImage?: (file: File) => Promise<string | null>;
 }
 
 interface FormatState {
@@ -41,6 +49,7 @@ interface FormatState {
   ul: boolean;
   ol: boolean;
   quote: boolean;
+  table: boolean;
 }
 
 const INITIAL_FORMATS: FormatState = {
@@ -51,6 +60,7 @@ const INITIAL_FORMATS: FormatState = {
   ul: false,
   ol: false,
   quote: false,
+  table: false,
 };
 
 /**
@@ -66,22 +76,39 @@ export default function RichTextEditor({
   minHeight = '140px',
   disabled = false,
   mode = 'rich',
+  enableMediaTools = false,
+  allowHtmlSource = false,
+  onUploadImage,
 }: RichTextEditorProps) {
   const generatedId = useId();
   const editorId = id || generatedId;
   const editorRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const imageFileInputRef = useRef<HTMLInputElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
-  const isHtmlCapable = mode === 'email' || mode === 'html';
+  const isHtmlCapable = mode === 'email' || mode === 'html' || allowHtmlSource;
   const sanitizeValue = useCallback(
-    (raw: string) => (isHtmlCapable ? sanitizeDocumentHtml(raw) : sanitizeRichHtml(raw)),
-    [isHtmlCapable]
+    (raw: string) => {
+      if (mode === 'html') return sanitizeDocumentHtml(raw);
+      if (mode === 'email') return sanitizeEmailHtml(raw);
+      return sanitizeRichHtml(raw);
+    },
+    [mode]
   );
   const lastEmittedRef = useRef<string>(sanitizeValue(value || ''));
 
   const [formats, setFormats] = useState<FormatState>(INITIAL_FORMATS);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('https://');
+  const [imageBarOpen, setImageBarOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageAlt, setImageAlt] = useState('');
+  const [imageCaption, setImageCaption] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [tableBarOpen, setTableBarOpen] = useState(false);
+  const [tableCols, setTableCols] = useState(3);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableHasHeader, setTableHasHeader] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
   const [editorView, setEditorView] = useState<'visual' | 'html'>('visual');
 
@@ -92,7 +119,7 @@ export default function RichTextEditor({
     if (!el) return;
     const normalized = sanitizeValue(value || '');
     const isFocused = typeof document !== 'undefined' && document.activeElement === el;
-    if (normalized !== lastEmittedRef.current || (!isFocused && el.innerHTML !== normalized)) {
+    if (normalized !== lastEmittedRef.current || (!isFocused && sanitizeValue(el.innerHTML) !== normalized)) {
       el.innerHTML = normalized;
       lastEmittedRef.current = normalized;
     }
@@ -163,6 +190,9 @@ export default function RichTextEditor({
       blockTag = '';
     }
 
+    const anchorEl =
+      sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
+
     setFormats({
       bold: Boolean(document.queryCommandState?.('bold')),
       italic: Boolean(document.queryCommandState?.('italic')),
@@ -171,6 +201,7 @@ export default function RichTextEditor({
       ol: Boolean(document.queryCommandState?.('insertOrderedList')),
       h3: blockTag === 'h3' || blockTag === '<h3>',
       quote: blockTag === 'blockquote' || blockTag === '<blockquote>',
+      table: Boolean(anchorEl?.closest('table')),
     });
   }, []);
 
@@ -207,14 +238,79 @@ export default function RichTextEditor({
     execFormat('formatBlock', currentActive ? 'P' : tag);
   };
 
-  const handleOpenLinkBar = () => {
-    if (disabled) return;
+  const saveCurrentSelection = () => {
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
       savedRangeRef.current = sel.getRangeAt(0).cloneRange();
     }
+  };
+
+  const insertHtmlAtCursor = (rawHtml: string) => {
+    const safeHtml = sanitizeValue(rawHtml);
+    const el = editorRef.current;
+    if (!el || !safeHtml) return;
+    el.focus();
+    const sel = window.getSelection();
+    if (savedRangeRef.current && sel) {
+      sel.removeAllRanges();
+      sel.addRange(savedRangeRef.current);
+    }
+
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      try {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const fragment = range.createContextualFragment(safeHtml);
+        const lastInserted = fragment.lastChild;
+        range.insertNode(fragment);
+        if (lastInserted) {
+          range.setStartAfter(lastInserted);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        emitChange();
+        savedRangeRef.current = null;
+        return;
+      } catch {
+        // Fall through to execCommand fallback
+      }
+    }
+
+    document.execCommand('insertHTML', false, safeHtml);
+    emitChange();
+    savedRangeRef.current = null;
+  };
+
+  const handleOpenLinkBar = () => {
+    if (disabled) return;
+    saveCurrentSelection();
+    setImageBarOpen(false);
+    setTableBarOpen(false);
     setLinkUrl('https://');
     setLinkBarOpen((prev) => !prev);
+  };
+
+  const handleOpenImageBar = () => {
+    if (disabled) return;
+    saveCurrentSelection();
+    setLinkBarOpen(false);
+    setTableBarOpen(false);
+    setImageUrl('');
+    setImageAlt('');
+    setImageCaption('');
+    setImageBarOpen((prev) => !prev);
+  };
+
+  const handleOpenTableBar = () => {
+    if (disabled) return;
+    saveCurrentSelection();
+    setLinkBarOpen(false);
+    setImageBarOpen(false);
+    setTableCols(3);
+    setTableRows(3);
+    setTableHasHeader(true);
+    setTableBarOpen((prev) => !prev);
   };
 
   const handleInsertLink = () => {
@@ -239,6 +335,111 @@ export default function RichTextEditor({
     setLinkBarOpen(false);
   };
 
+  const handleImageFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onUploadImage) return;
+    setUploadingImage(true);
+    try {
+      const uploadedUrl = await onUploadImage(file);
+      if (uploadedUrl) {
+        setImageUrl(uploadedUrl);
+        if (!imageAlt.trim()) {
+          const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+          setImageAlt(cleanName);
+        }
+        setStatusMsg('Image uploaded');
+      }
+    } finally {
+      setUploadingImage(false);
+      if (imageFileInputRef.current) {
+        imageFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleInsertImage = () => {
+    const src = imageUrl.trim();
+    if (!src) {
+      setImageBarOpen(false);
+      return;
+    }
+    const altEscaped = imageAlt.trim().replace(/"/g, '&quot;');
+    const captionTrimmed = imageCaption.trim();
+    const snippet = captionTrimmed
+      ? `<figure><img src="${src}" alt="${altEscaped}" /><figcaption>${captionTrimmed.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</figcaption></figure><p><br></p>`
+      : `<figure><img src="${src}" alt="${altEscaped}" /></figure><p><br></p>`;
+
+    insertHtmlAtCursor(snippet);
+    setStatusMsg('Image inserted');
+    setImageBarOpen(false);
+  };
+
+  const handleInsertTable = () => {
+    const cols = Math.min(6, Math.max(1, Number(tableCols) || 3));
+    const rows = Math.min(12, Math.max(1, Number(tableRows) || 3));
+    const headerRow = tableHasHeader
+      ? `<thead><tr>${Array.from({ length: cols }, (_, c) => `<th>Header ${c + 1}</th>`).join('')}</tr></thead>`
+      : '';
+    const bodyRowCount = tableHasHeader ? Math.max(1, rows - 1) : rows;
+    const bodyRows = Array.from(
+      { length: bodyRowCount },
+      () => `<tr>${Array.from({ length: cols }, () => '<td>Cell</td>').join('')}</tr>`
+    ).join('');
+    insertHtmlAtCursor(`<table>${headerRow}<tbody>${bodyRows}</tbody></table><p><br></p>`);
+    setStatusMsg('Table inserted');
+    setTableBarOpen(false);
+  };
+
+  const mutateActiveTable = (action: 'add-row' | 'add-col' | 'del-row' | 'del-table') => {
+    const el = editorRef.current;
+    const sel = window.getSelection();
+    if (!el || !sel || sel.rangeCount === 0) return;
+    const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
+    const table = node?.closest('table');
+    if (!table || !el.contains(table)) return;
+
+    if (action === 'del-table') {
+      table.remove();
+      emitChange();
+      refreshFormats();
+      return;
+    }
+
+    const currentRow = node?.closest('tr');
+    if (action === 'add-row') {
+      const targetBody = table.querySelector('tbody') || table;
+      const colCount =
+        currentRow?.children.length || table.querySelector('tr')?.children.length || 2;
+      const newRow = document.createElement('tr');
+      for (let i = 0; i < colCount; i += 1) {
+        const td = document.createElement('td');
+        td.textContent = 'Cell';
+        newRow.appendChild(td);
+      }
+      if (currentRow && currentRow.parentElement === targetBody) {
+        currentRow.insertAdjacentElement('afterend', newRow);
+      } else {
+        targetBody.appendChild(newRow);
+      }
+    } else if (action === 'add-col') {
+      table.querySelectorAll('tr').forEach((tr) => {
+        const isHeader = Boolean(tr.closest('thead')) || tr.firstElementChild?.tagName === 'TH';
+        const cell = document.createElement(isHeader ? 'th' : 'td');
+        cell.textContent = isHeader ? 'Header' : 'Cell';
+        tr.appendChild(cell);
+      });
+    } else if (action === 'del-row' && currentRow) {
+      if (table.querySelectorAll('tr').length <= 1) {
+        table.remove();
+      } else {
+        currentRow.remove();
+      }
+    }
+
+    emitChange();
+    refreshFormats();
+  };
+
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (disabled) return;
@@ -247,18 +448,21 @@ export default function RichTextEditor({
 
     const htmlData = e.clipboardData.getData('text/html');
     const plainData = e.clipboardData.getData('text/plain');
-    const rawCandidate =
-      isHtmlCapable && plainData && looksLikeEmailHtml(plainData)
-        ? plainData
-        : htmlData || plainData;
+    const plainLooksLikeHtml =
+      isHtmlCapable &&
+      Boolean(plainData) &&
+      (mode === 'html' ? looksLikeDocumentHtml(plainData) : looksLikeEmailHtml(plainData));
+    const rawCandidate = plainLooksLikeHtml ? plainData : htmlData || plainData;
     const safeHtml = sanitizeValue(rawCandidate);
     if (!safeHtml) return;
 
     const sel = window.getSelection();
     const fullTextLen = (el.textContent || '').trim().length;
+    const hasMediaNodes = Boolean(el.querySelector('iframe, img, hr, table'));
     const selectedTextLen = sel ? sel.toString().trim().length : 0;
     const replacesEntireEditor =
-      fullTextLen === 0 || (selectedTextLen > 0 && selectedTextLen >= fullTextLen);
+      (fullTextLen === 0 && !hasMediaNodes) ||
+      (selectedTextLen > 0 && selectedTextLen >= fullTextLen);
 
     if (replacesEntireEditor) {
       el.innerHTML = safeHtml;
@@ -397,6 +601,7 @@ export default function RichTextEditor({
                   <button
                     type="button"
                     className="admin-rte-btn"
+                    aria-pressed={linkBarOpen}
                     aria-label="Insert link"
                     title="Insert link"
                     onMouseDown={(e) => e.preventDefault()}
@@ -404,6 +609,32 @@ export default function RichTextEditor({
                   >
                     <Link2 size={14} aria-hidden="true" />
                   </button>
+                  {enableMediaTools && (
+                    <>
+                      <button
+                        type="button"
+                        className="admin-rte-btn"
+                        aria-pressed={imageBarOpen}
+                        aria-label="Insert image"
+                        title="Insert image"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleOpenImageBar}
+                      >
+                        <ImageIcon size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-rte-btn"
+                        aria-pressed={tableBarOpen}
+                        aria-label="Insert table"
+                        title="Insert table"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleOpenTableBar}
+                      >
+                        <Table2 size={14} aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     className="admin-rte-btn"
@@ -457,6 +688,9 @@ export default function RichTextEditor({
                 className="admin-rte-mode-btn"
                 aria-pressed={editorView === 'html'}
                 onClick={() => {
+                  if (editorView === 'visual') {
+                    emitChange();
+                  }
                   setLinkBarOpen(false);
                   setEditorView('html');
                 }}
@@ -468,7 +702,7 @@ export default function RichTextEditor({
         </div>
       )}
 
-      {linkBarOpen && !disabled && (
+      {linkBarOpen && !disabled && editorView === 'visual' && (
         <div className="admin-rte-linkbar">
           <input
             type="url"
@@ -507,6 +741,176 @@ export default function RichTextEditor({
         </div>
       )}
 
+      {imageBarOpen && !disabled && editorView === 'visual' && (
+        <div className="admin-rte-mediabar">
+          <div className="admin-rte-mediabar-row">
+            <input
+              type="text"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="/assets/... or /api/uploads/blog/... or https://..."
+              className="admin-input"
+              style={{ flex: '1 1 220px', padding: '6px 10px', fontSize: '0.84rem' }}
+              aria-label="Image URL or asset path"
+            />
+            {onUploadImage && (
+              <>
+                <input
+                  ref={imageFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleImageFileSelect}
+                  style={{ display: 'none' }}
+                />
+                <button
+                  type="button"
+                  className="admin-btn-secondary"
+                  style={{ padding: '6px 10px' }}
+                  disabled={uploadingImage}
+                  onClick={() => imageFileInputRef.current?.click()}
+                >
+                  <Upload size={13} /> {uploadingImage ? 'Uploading...' : 'Upload'}
+                </button>
+              </>
+            )}
+          </div>
+          <div className="admin-rte-mediabar-row">
+            <input
+              type="text"
+              value={imageAlt}
+              onChange={(e) => setImageAlt(e.target.value)}
+              placeholder="Alt text (accessibility description)"
+              className="admin-input"
+              style={{ flex: '1 1 180px', padding: '6px 10px', fontSize: '0.84rem' }}
+              aria-label="Image alt text"
+            />
+            <input
+              type="text"
+              value={imageCaption}
+              onChange={(e) => setImageCaption(e.target.value)}
+              placeholder="Optional caption"
+              className="admin-input"
+              style={{ flex: '1 1 160px', padding: '6px 10px', fontSize: '0.84rem' }}
+              aria-label="Optional image caption"
+            />
+            <button
+              type="button"
+              className="admin-btn-primary"
+              style={{ padding: '6px 10px' }}
+              disabled={!imageUrl.trim() || uploadingImage}
+              onClick={handleInsertImage}
+            >
+              <Check size={13} /> Insert
+            </button>
+            <button
+              type="button"
+              className="admin-btn-secondary"
+              style={{ padding: '6px 9px' }}
+              onClick={() => setImageBarOpen(false)}
+              aria-label="Cancel image insertion"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {tableBarOpen && !disabled && editorView === 'visual' && (
+        <div className="admin-rte-linkbar" style={{ flexWrap: 'wrap' }}>
+          <label className="admin-rte-inline-field">
+            <span>Cols</span>
+            <input
+              type="number"
+              min={1}
+              max={6}
+              value={tableCols}
+              onChange={(e) => setTableCols(Number(e.target.value))}
+              className="admin-input"
+              style={{ width: '64px', padding: '5px 8px', fontSize: '0.84rem' }}
+            />
+          </label>
+          <label className="admin-rte-inline-field">
+            <span>Rows</span>
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={tableRows}
+              onChange={(e) => setTableRows(Number(e.target.value))}
+              className="admin-input"
+              style={{ width: '64px', padding: '5px 8px', fontSize: '0.84rem' }}
+            />
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem' }}>
+            <input
+              type="checkbox"
+              checked={tableHasHeader}
+              onChange={(e) => setTableHasHeader(e.target.checked)}
+            />
+            <span>Header row</span>
+          </label>
+          <button
+            type="button"
+            className="admin-btn-primary"
+            style={{ padding: '6px 10px' }}
+            onClick={handleInsertTable}
+          >
+            <Check size={13} /> Insert Table
+          </button>
+          <button
+            type="button"
+            className="admin-btn-secondary"
+            style={{ padding: '6px 9px' }}
+            onClick={() => setTableBarOpen(false)}
+            aria-label="Cancel table insertion"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {formats.table && !disabled && editorView === 'visual' && (
+        <div className="admin-rte-tablebar">
+          <span className="admin-rte-tablebar-label">TABLE TOOLS:</span>
+          <button
+            type="button"
+            className="admin-btn-secondary"
+            style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => mutateActiveTable('add-row')}
+          >
+            + Row
+          </button>
+          <button
+            type="button"
+            className="admin-btn-secondary"
+            style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => mutateActiveTable('add-col')}
+          >
+            + Column
+          </button>
+          <button
+            type="button"
+            className="admin-btn-secondary"
+            style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => mutateActiveTable('del-row')}
+          >
+            Remove Row
+          </button>
+          <button
+            type="button"
+            className="admin-btn-danger"
+            style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => mutateActiveTable('del-table')}
+          >
+            Delete Table
+          </button>
+        </div>
+      )}
+
       {editorView === 'visual' ? (
         <div
           id={editorId}
@@ -536,8 +940,8 @@ export default function RichTextEditor({
             lastEmittedRef.current = e.target.value;
             onChange(e.target.value);
           }}
-          onBlur={() => {
-            const sanitized = sanitizeValue(value || '');
+          onBlur={(e) => {
+            const sanitized = sanitizeValue(e.currentTarget.value || '');
             lastEmittedRef.current = sanitized;
             onChange(sanitized);
           }}
